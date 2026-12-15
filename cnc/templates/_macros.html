@@ -1,0 +1,97 @@
+{# Ilustrações técnicas usadas quando o produto ainda não tem foto #}
+{% macro desenho(tipo, p=None, cotas=False) -%}
+<svg class="desenho" viewBox="0 0 300 {{ 140 if cotas else 90 }}" fill="none" stroke="#16181B" stroke-width="1.5" aria-hidden="true">
+{% if tipo == 'vbit' %}
+  <rect x="10" y="31" width="160" height="28" rx="2" fill="#FFFFFF"/>
+  <path d="M170 29l100 16-100 16z" fill="#FFFFFF"/><path d="M170 45h100" stroke-dasharray="3 3"/>
+  <path d="M220 23a28 28 0 0 1 0 44" stroke="#C2410C"/>
+  {% if p and p.angulo %}<text x="236" y="20" font-family="JetBrains Mono, monospace" font-size="11" fill="#C2410C" stroke="none">{{ p.angulo }}°</text>{% endif %}
+{% elif tipo == 'ballnose' %}
+  <rect x="10" y="33" width="150" height="24" rx="2" fill="#FFFFFF"/>
+  <path d="M160 34h104a11 11 0 0 1 0 22H160z" fill="#FFFFFF"/>
+  <path d="M174 34l11 22M192 34l11 22M210 34l11 22M228 34l11 22M246 34l9 17"/>
+{% elif tipo == 'desbaste' %}
+  <rect x="10" y="33" width="140" height="24" rx="2" fill="#FFFFFF"/>
+  <path d="M150 27h120v36H150z" fill="#FFFFFF"/>
+  <path d="M164 27l16 36M188 27l16 36M212 27l16 36M236 27l16 36"/><path d="M168 27v-5M200 27v-5M232 27v-5M262 27v-5"/>
+{% elif tipo == 'chanfro' %}
+  <rect x="10" y="33" width="150" height="24" rx="2" fill="#FFFFFF"/>
+  <path d="M160 22h40l50 23-50 23h-40z" fill="#FFFFFF"/><path d="M176 22v46M192 22v46"/>
+  <circle cx="264" cy="45" r="9" fill="#FFFFFF"/><circle cx="264" cy="45" r="3"/>
+{% elif tipo == 'tupia' %}
+  <rect x="10" y="36" width="140" height="18" rx="2" fill="#FFFFFF"/>
+  <path d="M150 20h58v50h-58z" fill="#FFFFFF"/><path d="M208 30l30 15-30 15"/>
+  <circle cx="262" cy="45" r="12" fill="#FFFFFF"/><circle cx="262" cy="45" r="4"/>
+{% elif tipo == 'pinca' %}
+  <path d="M50 18l180 15v24L50 72z" fill="#FFFFFF"/><path d="M95 22v46M140 26v38M185 30v30"/>
+  <path d="M230 33h22v24h-22"/>
+{% elif tipo == 'acessorio' %}
+  <rect x="40" y="26" width="220" height="38" rx="4" fill="#FFFFFF"/>
+  <path d="M60 64v-12M80 64v-7M100 64v-12M120 64v-7M140 64v-12M160 64v-7M180 64v-12M200 64v-7M220 64v-12M240 64v-7"/>
+{% else %}
+  <rect x="10" y="33" width="150" height="24" rx="2" fill="#FFFFFF"/>
+  <rect x="160" y="34" width="110" height="22" fill="#FFFFFF"/>
+  {% if p and p.geometria and 'up/down' in p.geometria %}
+  <path d="M170 34l12 22M188 56l12-22M206 34l12 22M224 56l12-22M242 34l12 22"/>
+  {% elif p and p.geometria == 'reto' %}
+  <path d="M160 45h110M185 34v22M215 34v22M245 34v22"/>
+  {% else %}
+  <path d="M170 34l12 22M188 34l12 22M206 34l12 22M224 34l12 22M242 34l12 22M258 34l10 18"/>
+  {% endif %}
+{% endif %}
+{% if cotas and p %}
+  <g stroke="#C2410C" fill="#C2410C" font-family="JetBrains Mono, monospace" font-size="10">
+    <path d="M10 100h260M10 95v10M160 95v10M270 95v10" fill="none"/>
+    {% if p.haste_mm %}<text x="85" y="118" text-anchor="middle" stroke="none">haste {{ p.haste_mm|mm }} mm</text>{% endif %}
+    {% if p.corte_mm %}<text x="215" y="118" text-anchor="middle" stroke="none">corte {{ p.corte_mm|mm }} mm</text>{% endif %}
+    {% if p.diametro_mm %}<text x="285" y="26" text-anchor="middle" stroke="none">Ø{{ p.diametro_mm|mm }}</text>{% endif %}
+    {% if p.total_mm %}<text x="140" y="134" text-anchor="middle" stroke="none">total {{ p.total_mm|mm }} mm</text>{% endif %}
+  </g>
+{% endif %}
+</svg>
+{%- endmacro %}
+
+{% macro imagem(p, cotas=False) -%}
+{% if p.imagem %}
+  <img src="{{ p.imagem if p.imagem.startswith('http') else url_for('loja.media', nome=p.imagem) }}" alt="{{ p.nome }}" loading="lazy">
+{% else %}
+  {{ desenho(p.desenho, p, cotas) }}
+{% endif %}
+{%- endmacro %}
+
+{% macro card(p) -%}
+<a class="cartao produto-card" href="{{ url_for('loja.produto', slug=p.slug) }}">
+  <div class="foto">{{ imagem(p) }}</div>
+  {% if p.faixas %}<span class="selo">Preço por quantidade</span>{% endif %}
+  <div class="corpo">
+    <span class="nome">{{ p.nome }}</span>
+    {% set r = p.resumo_tecnico() %}{% if r %}<span class="specs">{{ r }}</span>{% endif %}
+    <div class="rodape">
+      <span class="preco">{{ p.preco_centavos|brl }}</span>
+      {% if not p.disponivel %}<span class="muted" style="font-size:12px">Indisponível</span>
+      {% elif p.estoque is not none and p.estoque <= 3 %}<span style="font-size:12px;font-weight:600;color:var(--destaque)">Últimas {{ p.estoque }}</span>{% endif %}
+    </div>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro avisos() -%}
+{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
+<div class="avisos" role="status">{% for cat, m in msgs %}<div class="aviso aviso-{{ 'erro' if cat == 'erro' else 'ok' }}">{{ m }}</div>{% endfor %}</div>
+{% endif %}{% endwith %}
+{%- endmacro %}
+
+{% macro paginacao(pagina, url_pagina) -%}
+{% if pagina.pages > 1 %}
+<nav class="paginacao" aria-label="Páginas">
+  {% if pagina.has_prev %}<a href="{{ url_pagina(pagina.prev_num) }}" aria-label="Anterior">←</a>{% endif %}
+  {% for n in pagina.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+    {% if n %}{% if n == pagina.page %}<span class="atual" aria-current="page">{{ n }}</span>{% else %}<a href="{{ url_pagina(n) }}">{{ n }}</a>{% endif %}
+    {% else %}<span>…</span>{% endif %}
+  {% endfor %}
+  {% if pagina.has_next %}<a href="{{ url_pagina(pagina.next_num) }}" aria-label="Próxima">→</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% set icone_whats %}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>{% endset %}

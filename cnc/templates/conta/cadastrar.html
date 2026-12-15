@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Criar conta — CNC Imports{% endblock %}
+{% block conteudo %}
+<div class="container" style="max-width:820px;padding-top:40px;padding-bottom:80px">
+  <form method="post" class="cartao cartao-pad pilha">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h1 style="font-size:30px">Criar conta</h1>
+    <p class="muted">Com a conta você acompanha pedidos e repete compras com um clique. Empresas ganham acesso aos preços por quantidade.</p>
+    <div class="grade-campos">
+      <label class="campo">E-mail<input type="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required></label>
+      <label class="campo">Senha <small>mínimo 8 caracteres</small><input type="password" name="senha" minlength="8" autocomplete="new-password" required></label>
+    </div>
+    {% include "conta/_perfil.html" %}
+    <button class="btn btn-primario" type="submit">Criar conta</button>
+    <p style="font-size:14px" class="muted">Já tem conta? <a class="link" href="{{ url_for('conta.entrar') }}">Entrar</a></p>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "admin/_layout.html" %}
+{% block titulo %}Produtos{% endblock %}
+{% block conteudo %}
+<div class="barra-acoes" style="justify-content:space-between">
+  <h1>Produtos</h1>
+  <div class="barra-acoes">
+    <a class="btn btn-contorno btn-pequeno" href="{{ url_for('admin.exportar') }}">Exportar planilha</a>
+    <a class="btn btn-primario btn-pequeno" href="{{ url_for('admin.produto') }}">Novo produto</a>
+  </div>
+</div>
+<form class="cartao cartao-pad barra-acoes" method="post" action="{{ url_for('admin.importar') }}" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="campo" style="flex:1 1 280px">Importar planilha (.xlsx)
+    <input type="file" name="planilha" accept=".xlsx" required style="padding-top:10px">
+    <small>Aceita a planilha exportada aqui ou a antiga (categoria, unidade, nome, preco, promocao, imagem). Produtos são encontrados pelo SKU ou pelo nome e atualizados.</small>
+  </label>
+  <button class="btn btn-escuro btn-pequeno">Importar</button>
+</form>
+<form class="barra-acoes">
+  <input class="entrada" style="max-width:320px" type="search" name="q" value="{{ q }}" placeholder="Nome ou SKU" aria-label="Buscar produtos">
+  <select class="entrada" style="max-width:220px" name="filtro" aria-label="Filtro" data-auto-submit>
+    <option value="">Todos</option>
+    <option value="sem-specs" {{ 'selected' if filtro == 'sem-specs' }}>Sem especificação</option>
+    <option value="inativos" {{ 'selected' if filtro == 'inativos' }}>Inativos</option>
+    <option value="sem-estoque" {{ 'selected' if filtro == 'sem-estoque' }}>Sem estoque</option>
+  </select>
+  <button class="btn btn-escuro btn-pequeno">Filtrar</button>
+  <span class="muted">{{ pagina.total }} produtos</span>
+</form>
+<div class="rolagem"><table class="tabela">
+  <thead><tr><th>SKU</th><th>Produto</th><th>Categoria</th><th>Preço</th><th>Estoque</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for p in pagina.items %}
+  <tr>
+    <td class="mono">{{ p.sku }}</td>
+    <td><a class="link" href="{{ url_for('admin.produto', pid=p.id) }}">{{ p.nome }}</a><br><span class="mono muted" style="font-size:12px">{{ p.resumo_tecnico() }}</span></td>
+    <td>{{ p.categoria.nome if p.categoria else '—' }}</td>
+    <td style="white-space:nowrap">{{ p.preco_centavos|brl }}</td>
+    <td>{{ p.estoque if p.estoque is not none else '—' }}</td>
+    <td>{{ 'Ativo' if p.ativo else 'Inativo' }}{% if p.destaque %} · Destaque{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">Nenhum produto.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% if pagina.pages > 1 %}<nav class="paginacao">{% for n in pagina.iter_pages() %}{% if n %}<a class="{{ 'atual' if n == pagina.page }}" href="{{ url_for('admin.produtos', pagina=n, q=q, filtro=filtro) }}">{{ n }}</a>{% else %}<span>…</span>{% endif %}{% endfor %}</nav>{% endif %}
+{% endblock %}

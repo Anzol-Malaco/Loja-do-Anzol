@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Minha conta — CNC Imports{% endblock %}
+{% block conteudo %}
+<div class="container" style="padding-top:32px;padding-bottom:80px" >
+  <div class="cabecalho-pagina">
+    <div><h1>Olá, {{ current_user.nome.split(' ')[0] }}</h1><p class="muted">{{ current_user.email }}{% if current_user.tipo == 'pj' %} · Conta empresa{% endif %}</p></div>
+    <div class="barra-acoes"><a class="btn btn-contorno btn-pequeno" href="{{ url_for('conta.dados') }}">Meus dados</a><a class="btn btn-pequeno" href="{{ url_for('conta.sair') }}">Sair</a></div>
+  </div>
+  <h2 style="font-size:22px;margin-bottom:14px">Meus pedidos</h2>
+  {% if pedidos %}
+  <div class="rolagem">
+  <table class="tabela">
+    <thead><tr><th>Pedido</th><th>Data</th><th>Status</th><th>Total</th><th></th></tr></thead>
+    <tbody>
+    {% for p in pedidos %}
+      <tr>
+        <td class="mono"><a class="link" href="{{ url_for('loja.pedido', codigo=p.codigo) }}">{{ p.codigo }}</a></td>
+        <td>{{ p.criado_em|data }}</td>
+        <td><span class="etapa-status {{ p.status }}">{{ p.status_rotulo }}</span>{% if p.rastreio %}<br><span class="mono" style="font-size:12px">{{ p.rastreio }}</span>{% endif %}</td>
+        <td>{{ p.total_centavos|brl }}</td>
+        <td><form method="post" action="{{ url_for('conta.repetir', codigo=p.codigo) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-escuro btn-pequeno">Repetir pedido</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="cartao vazio"><p class="muted">Você ainda não fez pedidos.</p><a class="btn btn-primario" style="margin-top:14px" href="{{ url_for('loja.catalogo') }}">Ver catálogo</a></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "paginas/_layout.html" %}
+{% block texto %}
+<ol>
+<li><strong>Encontre a ferramenta.</strong> Use a busca, as categorias ou o “Encontre sua fresa”, que filtra por material, operação e haste.</li>
+<li><strong>Adicione ao carrinho.</strong> Comprando 5 ou 10 unidades de alguns itens, o preço unitário cai automaticamente.</li>
+<li><strong>Informe o CEP.</strong> Mostramos as opções de entrega: retirada, entrega expressa na região de Contagem/BH ou envio para todo o Brasil.</li>
+<li><strong>Pague com PIX</strong> e ganhe {{ cfg.pix_desconto_pct }}% de desconto nos produtos.</li>
+<li><strong>Acompanhe.</strong> Você recebe por e-mail a confirmação, a mudança de status e o código de rastreio.</li>
+</ol>
+<p>Não precisa criar conta para comprar. Com a conta, você acompanha todos os pedidos e pode repetir uma compra com um clique.</p>
+{% include "paginas/_contato_loja.html" %}
+{% endblock %}

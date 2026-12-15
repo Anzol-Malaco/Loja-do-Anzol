@@ -1,0 +1,9 @@
+{% extends "paginas/_layout.html" %}
+{% block texto %}
+<h2>PIX com {{ cfg.pix_desconto_pct }}% de desconto</h2>
+<p>Ao finalizar a compra, você recebe o QR code (ou a chave PIX da loja) com o valor exato do pedido. Assim que o pagamento é confirmado, o pedido segue para separação e você é avisado por e-mail.</p>
+<p>O desconto vale sobre o valor dos produtos (não sobre o frete).</p>
+<h2>Segurança</h2>
+<p>Todo o site usa conexão criptografada (HTTPS). Não armazenamos dados bancários: o pagamento é processado diretamente pelo banco ou pelo Mercado Pago.</p>
+{% include "paginas/_contato_loja.html" %}
+{% endblock %}

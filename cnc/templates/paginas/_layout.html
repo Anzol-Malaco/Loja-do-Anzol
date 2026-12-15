@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} — CNC Imports{% endblock %}
+{% block conteudo %}
+<div class="container layout-texto">
+  <nav aria-label="Informações">
+    {% for slug, nome in paginas.items() %}<a href="{{ url_for('paginas.info', pagina=slug) }}" class="{{ 'ativo' if slug == atual }}">{{ nome }}</a>{% endfor %}
+    <a href="{{ url_for('paginas.contato') }}" class="{{ 'ativo' if atual == 'contato' }}">Fale conosco</a>
+  </nav>
+  <article class="texto">
+    <h1>{{ titulo }}</h1>
+    {% block texto %}{% endblock %}
+  </article>
+</div>
+{% endblock %}

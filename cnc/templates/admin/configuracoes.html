@@ -1,0 +1,20 @@
+{% extends "admin/_layout.html" %}
+{% block titulo %}Configurações{% endblock %}
+{% block conteudo %}
+<h1>Configurações</h1>
+<div class="kpis">
+  <div class="cartao kpi"><span class="muted">PIX Mercado Pago</span><div class="numero" style="font-size:20px">{{ 'Conectado' if mp else 'Não configurado' }}</div></div>
+  <div class="cartao kpi"><span class="muted">Melhor Envio (fretes)</span><div class="numero" style="font-size:20px">{{ 'Conectado' if me else 'Não configurado' }}</div></div>
+  <div class="cartao kpi"><span class="muted">E-mail (SMTP)</span><div class="numero" style="font-size:20px">{{ 'Conectado' if smtp else 'Não configurado' }}</div></div>
+</div>
+<p class="muted" style="font-size:14px">As integrações acima são configuradas por variáveis de ambiente no Render (veja o README).</p>
+<form method="post" class="cartao cartao-pad pilha">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grade-campos" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    {% for chave, (padrao, rotulo, tipo) in padroes.items() %}
+    <label class="campo">{{ rotulo }}<input name="{{ chave }}" value="{{ valores[chave] }}" {% if tipo in ('numero', 'dinheiro') %}inputmode="decimal"{% endif %}></label>
+    {% endfor %}
+  </div>
+  <button class="btn btn-primario" style="align-self:flex-start">Salvar configurações</button>
+</form>
+{% endblock %}

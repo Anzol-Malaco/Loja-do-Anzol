@@ -1,0 +1,25 @@
+{# Campos de perfil compartilhados por cadastro e "meus dados". `form` pode ser dict ou Usuario. #}
+{% macro v(campo) %}{{ (form[campo] if form is mapping else form|attr(campo)) or '' }}{% endmacro %}
+{% set tipo = (form.get('tipo') if form is mapping else form.tipo) or request.args.get('tipo', 'pf') %}
+<fieldset style="border:0;margin:0;padding:0">
+  <legend class="rotulo">Tipo de conta</legend>
+  <div class="pilulas">
+    <label class="pilula"><input type="radio" name="tipo" value="pf" {{ 'checked' if tipo != 'pj' }}><span>Pessoa física</span></label>
+    <label class="pilula"><input type="radio" name="tipo" value="pj" {{ 'checked' if tipo == 'pj' }}><span>Empresa (CNPJ)</span></label>
+  </div>
+</fieldset>
+<div class="grade-campos">
+  <label class="campo">Nome completo<input name="nome" value="{{ v('nome') }}" autocomplete="name" required></label>
+  <label class="campo">WhatsApp<input name="telefone" value="{{ v('telefone') }}" autocomplete="tel" inputmode="tel"></label>
+  <label class="campo">CPF ou CNPJ<input name="documento" value="{{ v('documento') }}" inputmode="numeric"></label>
+  <label class="campo">Empresa <small>(se for PJ)</small><input name="empresa" value="{{ v('empresa') }}" autocomplete="organization"></label>
+</div>
+<div class="grade-campos">
+  <label class="campo">CEP<input name="cep" value="{{ v('cep') }}" inputmode="numeric" maxlength="9" autocomplete="postal-code" data-cep></label>
+  <label class="campo">Endereço<input name="endereco" value="{{ v('endereco') }}" autocomplete="address-line1"></label>
+  <label class="campo">Número<input name="numero" value="{{ v('numero') }}"></label>
+  <label class="campo">Complemento<input name="complemento" value="{{ v('complemento') }}"></label>
+  <label class="campo">Bairro<input name="bairro" value="{{ v('bairro') }}"></label>
+  <label class="campo">Cidade<input name="cidade" value="{{ v('cidade') }}" autocomplete="address-level2"></label>
+  <label class="campo">UF<input name="uf" value="{{ v('uf') }}" maxlength="2"></label>
+</div>

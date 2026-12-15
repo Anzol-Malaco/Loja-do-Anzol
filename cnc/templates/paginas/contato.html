@@ -1,0 +1,16 @@
+{% extends "paginas/_layout.html" %}
+{% block texto %}
+{% set wa = whatsapp("Olá! Tenho uma dúvida.") %}
+{% if wa %}<p>O jeito mais rápido é o <a class="link" href="{{ wa }}" target="_blank" rel="noopener">WhatsApp</a>. Se preferir, mande uma mensagem:</p>{% endif %}
+<form method="post" class="cartao cartao-pad pilha" style="margin-top:16px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Site<input name="site" tabindex="-1" autocomplete="off"></label></div>
+  <div class="grade-campos">
+    <label class="campo">Nome<input name="nome" required autocomplete="name"></label>
+    <label class="campo">E-mail<input type="email" name="email" required autocomplete="email"></label>
+    <label class="campo">Telefone <small>(opcional)</small><input name="telefone" autocomplete="tel"></label>
+  </div>
+  <label class="campo">Mensagem<textarea name="mensagem" required maxlength="4000"></textarea></label>
+  <button class="btn btn-primario" type="submit">Enviar mensagem</button>
+</form>
+{% endblock %}

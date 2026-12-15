@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card, desenho %}
+{% block conteudo %}
+<section class="container hero">
+  <div>
+    <p class="eyebrow">Ferramentas de corte · CNC · Tupia · Marcenaria</p>
+    <h1>A fresa certa,<br>na sua bancada hoje.</h1>
+    <p class="sub">Fresas, V-bits, pinças e acessórios com especificação completa. Escolha pela medida, pelo material que vai cortar ou fale direto com quem entende de usinagem.</p>
+    <div class="acoes">
+      <a class="btn btn-primario" href="{{ url_for('loja.catalogo') }}">Ver catálogo</a>
+      {% set wa = whatsapp("Olá! Preciso de ajuda para escolher uma fresa.") %}
+      {% if wa %}<a class="btn btn-contorno" href="{{ wa }}" target="_blank" rel="noopener">Tirar dúvida no WhatsApp</a>{% endif %}
+    </div>
+  </div>
+
+  <form class="cartao finder" action="{{ url_for('loja.catalogo') }}">
+    <div>
+      <h2>Encontre sua fresa</h2>
+      <p class="muted" style="font-size:14px;margin-top:4px">Diga o que vai fazer: mostramos só o que serve.</p>
+    </div>
+    <fieldset style="border:0;margin:0;padding:0">
+      <legend class="rotulo">Material</legend>
+      <div class="pilulas">
+        {% for slug, nome in MATERIAIS.items() %}
+        <label class="pilula"><input type="checkbox" name="material" value="{{ slug }}"><span>{{ nome }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset style="border:0;margin:0;padding:0">
+      <legend class="rotulo">Operação</legend>
+      <div class="pilulas">
+        {% for slug, nome in OPERACOES.items() %}
+        <label class="pilula"><input type="checkbox" name="operacao" value="{{ slug }}"><span>{{ nome }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% if hastes %}
+    <label class="campo">Haste (pinça da sua máquina)
+      <select name="haste">
+        <option value="">Qualquer</option>
+        {% for h in hastes %}<option value="{{ h }}">{{ h|mm }} mm{% if h == 3.175 %} (1/8"){% elif h == 6.35 %} (1/4"){% elif h == 12.7 %} (1/2"){% endif %}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <button class="btn btn-primario" type="submit">Mostrar fresas compatíveis</button>
+  </form>
+</section>
+
+{% set cats = categorias_menu() %}
+{% if cats %}
+<section class="container secao" style="padding-top:0">
+  <div class="grade-cats">
+    {% for c in cats %}
+    <a class="cartao" href="{{ url_for('loja.catalogo', cat=c.slug) }}">{{ desenho(c.desenho) }}<span>{{ c.nome }}</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if destaques %}
+<section class="container secao">
+  <div class="secao-titulo">
+    <h2>Mais pedidas pelas oficinas</h2>
+    <a class="link" href="{{ url_for('loja.catalogo') }}">Ver todo o catálogo →</a>
+  </div>
+  <div class="grade-produtos">{% for p in destaques %}{{ card(p) }}{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="valores">
+  <div class="container">
+    <div>
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <h3>Entrega no mesmo dia</h3>
+      <p>Contagem, BH e região: {{ cfg.prazo_local|lower }}. Frete calculado pela distância{% if cfg.frete_gratis_local not in ('', '0', '0.00') %}, grátis acima de {{ (cfg.frete_gratis_local|float * 100)|int|brl }}{% endif %}.</p>
+    </div>
+    <div>
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="1.75" aria-hidden="true"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+      <h3>Envio para todo o Brasil</h3>
+      <p>Correios ou transportadora, com cotação na hora pelo CEP e código de rastreio por e-mail.</p>
+    </div>
+    <div>
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="1.75" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 10h6M9 13h4"/></svg>
+      <h3>Orientação técnica</h3>
+      <p>Não sabe qual fresa usar, a rotação ou o avanço? Mande uma mensagem: respondemos com a indicação para a sua máquina.</p>
+    </div>
+  </div>
+</section>
+
+<section class="container" style="padding-top:72px;padding-bottom:72px">
+  <div class="b2b">
+    <div>
+      <p class="eyebrow">Para empresas</p>
+      <h2>Marcenaria, oficina ou comunicação visual? Compre como empresa.</h2>
+      <p>Cadastro com CNPJ, preço por quantidade e um botão para repetir o último pedido em segundos.</p>
+    </div>
+    <div style="flex:1 1 300px">
+      <ol>
+        <li><span>01</span>Preço menor a partir de 5 e 10 unidades</li>
+        <li><span>02</span>Repetir pedido com um clique</li>
+        <li><span>03</span>Atendimento direto pelo WhatsApp</li>
+      </ol>
+      <a class="btn btn-primario btn-bloco" href="{{ url_for('conta.cadastrar', tipo='pj') }}">Cadastrar minha empresa</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,2 @@
+{% set wa = whatsapp("Olá! Tenho uma dúvida.") %}
+<p>Dúvidas? {% if wa %}<a class="link" href="{{ wa }}" target="_blank" rel="noopener">Fale com a gente pelo WhatsApp</a> ou {% endif %}use o <a class="link" href="{{ url_for('paginas.contato') }}">formulário de contato</a>.</p>

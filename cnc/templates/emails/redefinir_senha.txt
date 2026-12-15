@@ -1,0 +1,6 @@
+Olá, {{ usuario.nome.split(' ')[0] }}!
+
+Para criar uma nova senha na CNC Imports, acesse o link abaixo (válido por 1 hora):
+{{ link }}
+
+Se não foi você que pediu, ignore este e-mail.

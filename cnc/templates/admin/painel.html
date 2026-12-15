@@ -1,0 +1,18 @@
+{% extends "admin/_layout.html" %}
+{% block conteudo %}
+<h1>Visão geral</h1>
+<div class="kpis">
+  <div class="cartao kpi"><span class="muted">Vendas pagas (30 dias)</span><div class="numero">{{ vendas[1]|brl }}</div><span class="muted">{{ vendas[0] }} pedidos</span></div>
+  <a class="cartao kpi" href="{{ url_for('admin.pedidos_lista', status='aguardando_pagamento') }}"><span class="muted">Aguardando pagamento</span><div class="numero">{{ contagem.get('aguardando_pagamento', 0) }}</div></a>
+  <a class="cartao kpi" href="{{ url_for('admin.pedidos_lista', status='pago') }}"><span class="muted">Pagos, para separar</span><div class="numero" style="color:var(--destaque)">{{ contagem.get('pago', 0) }}</div></a>
+  <a class="cartao kpi" href="{{ url_for('admin.produtos', filtro='sem-specs') }}"><span class="muted">Produtos sem especificação</span><div class="numero">{{ sem_specs }}</div><span class="muted">de {{ total_produtos }}</span></a>
+</div>
+{% if not total_produtos %}
+<div class="cartao cartao-pad pilha">
+  <h2 style="font-size:20px">Comece cadastrando os produtos</h2>
+  <p>Importe a planilha antiga (produtos.xlsx) ou a planilha exportada pelo painel em <a class="link" href="{{ url_for('admin.produtos') }}">Produtos</a>.</p>
+</div>
+{% endif %}
+<h2 style="font-size:20px">Pedidos recentes</h2>
+{% include "admin/_tabela_pedidos.html" with context %}
+{% endblock %}

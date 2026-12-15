@@ -1,0 +1,5 @@
+Nome: {{ nome }}
+E-mail: {{ email }}
+Telefone: {{ telefone or '-' }}
+
+{{ mensagem }}

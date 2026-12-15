@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Finalizar compra — CNC Imports{% endblock %}
+{% block conteudo %}
+<div class="container">
+  <div class="cabecalho-pagina" style="margin-top:28px">
+    <h1>Finalizar compra</h1>
+    {% if not current_user.is_authenticated %}<p class="muted">Já tem conta? <a class="link" href="{{ url_for('conta.entrar', next=url_for('loja.finalizar')) }}">Entre</a> para preencher seus dados.</p>{% endif %}
+  </div>
+  {% if erros %}<div class="aviso aviso-erro" style="margin-bottom:16px" role="alert"><ul style="margin:0;padding-left:18px">{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+  <form method="post" class="layout-compra" data-checkout data-subtotal="{{ r.subtotal }}" data-desconto="{{ r.desconto_pix }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="principal">
+      <section class="cartao cartao-pad pilha">
+        <h2 style="font-size:20px">1. Seus dados</h2>
+        <div class="grade-campos">
+          <label class="campo">Nome completo<input name="nome" value="{{ form.nome }}" autocomplete="name" required></label>
+          <label class="campo">E-mail<input type="email" name="email" value="{{ form.email }}" autocomplete="email" required></label>
+          <label class="campo">WhatsApp<input name="telefone" value="{{ form.telefone }}" autocomplete="tel" inputmode="tel" placeholder="(31) 99999-9999" required></label>
+          <label class="campo">CPF ou CNPJ <small>para a nota fiscal</small><input name="documento" value="{{ form.documento }}" inputmode="numeric"></label>
+        </div>
+      </section>
+
+      <section class="cartao cartao-pad pilha">
+        <h2 style="font-size:20px">2. Entrega</h2>
+        <div class="grade-campos">
+          <label class="campo">CEP<input name="cep" value="{{ form.cep|cep }}" autocomplete="postal-code" inputmode="numeric" maxlength="9" required data-cep data-cep-checkout></label>
+          <label class="campo" style="grid-column:span 2">Endereço<input name="endereco" value="{{ form.endereco }}" autocomplete="address-line1" data-campo="logradouro"></label>
+          <label class="campo">Número<input name="numero" value="{{ form.numero }}"></label>
+          <label class="campo">Complemento<input name="complemento" value="{{ form.complemento }}" autocomplete="address-line2"></label>
+          <label class="campo">Bairro<input name="bairro" value="{{ form.bairro }}" data-campo="bairro"></label>
+          <label class="campo">Cidade<input name="cidade" value="{{ form.cidade }}" autocomplete="address-level2" data-campo="localidade"></label>
+          <label class="campo">UF<input name="uf" value="{{ form.uf }}" maxlength="2" autocomplete="address-level1" data-campo="uf"></label>
+        </div>
+        <fieldset style="border:0;margin:0;padding:0" class="pilha">
+          <legend class="rotulo">Como você quer receber?</legend>
+          <div class="pilha" style="gap:10px" data-opcoes-entrega data-selecionada="{{ entrega_sel }}" aria-live="polite">
+            <p class="muted">Informe o CEP para ver as opções.</p>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="cartao cartao-pad pilha">
+        <h2 style="font-size:20px">3. Pagamento</h2>
+        {% if metodos %}
+          {% for valor, rotulo in metodos %}
+          <label class="opcao"><input type="radio" name="pagamento" value="{{ valor }}" {{ 'checked' if valor == pagamento_sel }} required>
+            <span><strong>{{ rotulo }}</strong>{% if r.desconto_pix %}<br><span class="muted" style="font-size:14px">{{ cfg.pix_desconto_pct }}% de desconto nos produtos</span>{% endif %}</span></label>
+          {% endfor %}
+        {% else %}
+          <p class="aviso aviso-erro">Nenhuma forma de pagamento está configurada. {% set wa = whatsapp("Olá! Quero finalizar um pedido pelo site.") %}{% if wa %}<a class="link" href="{{ wa }}">Fale com a loja pelo WhatsApp.</a>{% endif %}</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="lateral cartao cartao-pad">
+      <h2 style="font-size:20px;margin-bottom:12px">Seu pedido</h2>
+      {% for l in r.linhas %}
+      <div class="resumo-linha" style="font-size:14px"><span>{{ l.quantidade }}× {{ l.produto.nome }}</span><span style="white-space:nowrap">{{ l.subtotal|brl }}</span></div>
+      {% endfor %}
+      <div class="resumo-linha" style="border-top:1px solid var(--linha);margin-top:8px;padding-top:10px"><span>Subtotal</span><span>{{ r.subtotal|brl }}</span></div>
+      {% if r.desconto_pix %}<div class="resumo-linha" style="color:var(--ok)"><span>Desconto PIX</span><span>−{{ r.desconto_pix|brl }}</span></div>{% endif %}
+      <div class="resumo-linha"><span>Frete</span><span data-frete-valor>—</span></div>
+      <div class="resumo-linha resumo-total"><span>Total</span><span data-total>{{ (r.subtotal - r.desconto_pix)|brl }}</span></div>
+      <button class="btn btn-primario btn-bloco" style="margin-top:16px" type="submit" {{ 'disabled' if not metodos }}>Confirmar pedido</button>
+      <p class="muted" style="font-size:13px;margin-top:10px">Ao confirmar, você concorda com a nossa <a class="link" href="{{ url_for('paginas.info', pagina='trocas') }}">política de trocas</a> e de <a class="link" href="{{ url_for('paginas.info', pagina='privacidade') }}">privacidade</a>.</p>
+    </aside>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar — CNC Imports{% endblock %}
+{% block conteudo %}
+<div class="container" style="max-width:480px;padding-top:48px;padding-bottom:80px">
+  <form method="post" class="cartao cartao-pad pilha">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h1 style="font-size:30px">Entrar</h1>
+    <label class="campo">E-mail<input type="email" name="email" autocomplete="email" required autofocus></label>
+    <label class="campo">Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+    <label class="check"><input type="checkbox" name="lembrar" value="1">Manter conectado neste aparelho</label>
+    <button class="btn btn-primario" type="submit">Entrar</button>
+    <p style="font-size:14px"><a class="link" href="{{ url_for('conta.esqueci') }}">Esqueci minha senha</a></p>
+    <p style="font-size:14px" class="muted">Ainda não tem conta? <a class="link" href="{{ url_for('conta.cadastrar', next=request.args.get('next')) }}">Cadastre-se</a> — ou compre sem cadastro.</p>
+  </form>
+</div>
+{% endblock %}

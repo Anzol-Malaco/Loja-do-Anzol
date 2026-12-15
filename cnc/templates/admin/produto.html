@@ -1,0 +1,65 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import imagem %}
+{% block titulo %}{{ p.nome or 'Novo produto' }}{% endblock %}
+{% block conteudo %}
+{% set faixas = {} %}{% for f in p.faixas %}{% set _ = faixas.update({f.qtd_min: f.preco_centavos}) %}{% endfor %}
+{% macro reais(c) %}{{ '%.2f'|format(c / 100) if c is not none else '' }}{% endmacro %}
+<p class="migalha" style="padding:0"><a href="{{ url_for('admin.produtos') }}">Produtos</a> / {{ p.nome or 'Novo' }}</p>
+<div class="barra-acoes" style="justify-content:space-between">
+  <h1>{{ p.nome or 'Novo produto' }}</h1>
+  {% if p.id %}<a class="link" href="{{ url_for('loja.produto', slug=p.slug) }}" target="_blank" rel="noopener">Ver na loja ↗</a>{% endif %}
+</div>
+<form method="post" enctype="multipart/form-data" class="layout-compra" style="padding:0">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="principal">
+    <section class="cartao cartao-pad pilha">
+      <h2 style="font-size:18px">Básico</h2>
+      <div class="grade-campos">
+        <label class="campo" style="grid-column:1/-1">Nome<input name="nome" value="{{ p.nome or '' }}" required></label>
+        <label class="campo">SKU <small>vazio = automático</small><input name="sku" value="{{ p.sku or '' }}"></label>
+        <label class="campo">Categoria<select name="categoria_id"><option value="">—</option>{% for c in categorias %}<option value="{{ c.id }}" {{ 'selected' if c.id == p.categoria_id }}>{{ c.nome }}</option>{% endfor %}</select></label>
+        <label class="campo">Preço (R$)<input name="preco" value="{{ reais(p.preco_centavos) }}" inputmode="decimal" required></label>
+        <label class="campo">Preço un. a partir de 5<input name="preco_5" value="{{ reais(faixas.get(5)) }}" inputmode="decimal"></label>
+        <label class="campo">Preço un. a partir de 10<input name="preco_10" value="{{ reais(faixas.get(10)) }}" inputmode="decimal"></label>
+        <label class="campo">Estoque <small>vazio = não controlar</small><input name="estoque" value="{{ p.estoque if p.estoque is not none else '' }}" inputmode="numeric"></label>
+        <label class="campo">Peso com embalagem (g)<input name="peso_g" value="{{ p.peso_g or '' }}" inputmode="numeric"></label>
+      </div>
+      <div class="barra-acoes">
+        <label class="check"><input type="checkbox" name="ativo" value="1" {{ 'checked' if p.ativo }}>Ativo na loja</label>
+        <label class="check"><input type="checkbox" name="destaque" value="1" {{ 'checked' if p.destaque }}>Destaque na página inicial</label>
+      </div>
+      <label class="campo">Descrição<textarea name="descricao">{{ p.descricao or '' }}</textarea></label>
+    </section>
+    <section class="cartao cartao-pad pilha">
+      <h2 style="font-size:18px">Especificação técnica</h2>
+      <div class="grade-campos">
+        <label class="campo">Diâmetro (mm)<input name="diametro_mm" value="{{ p.diametro_mm|mm }}" inputmode="decimal"></label>
+        <label class="campo">Haste (mm)<input name="haste_mm" value="{{ p.haste_mm|mm }}" inputmode="decimal"></label>
+        <label class="campo">Comprimento de corte (mm)<input name="corte_mm" value="{{ p.corte_mm|mm }}" inputmode="decimal"></label>
+        <label class="campo">Comprimento total (mm)<input name="total_mm" value="{{ p.total_mm|mm }}" inputmode="decimal"></label>
+        <label class="campo">Nº de cortes<input name="cortes" value="{{ p.cortes or '' }}" inputmode="numeric"></label>
+        <label class="campo">Ângulo (°)<input name="angulo" value="{{ p.angulo or '' }}" inputmode="numeric"></label>
+        <label class="campo">Geometria<input name="geometria" value="{{ p.geometria or '' }}" placeholder="up/down, helicoidal, reto…"></label>
+        <label class="campo">Material da ferramenta<input name="material_ferramenta" value="{{ p.material_ferramenta or '' }}" placeholder="Metal duro, HSS…"></label>
+      </div>
+      <fieldset style="border:0;margin:0;padding:0"><legend class="rotulo">Indicada para</legend><div class="pilulas">
+        {% for k, v in MATERIAIS.items() %}<label class="pilula"><input type="checkbox" name="materiais" value="{{ k }}" {{ 'checked' if k in p.lista_materiais }}><span>{{ v }}</span></label>{% endfor %}
+      </div></fieldset>
+      <fieldset style="border:0;margin:0;padding:0"><legend class="rotulo">Operações</legend><div class="pilulas">
+        {% for k, v in OPERACOES.items() %}<label class="pilula"><input type="checkbox" name="operacoes" value="{{ k }}" {{ 'checked' if k in p.lista_operacoes }}><span>{{ v }}</span></label>{% endfor %}
+      </div></fieldset>
+      <label class="campo">Parâmetros sugeridos<input name="parametros" value="{{ p.parametros or '' }}" placeholder="Ex.: MDF 18.000 rpm · avanço 2.500 mm/min · passo 3 mm"></label>
+    </section>
+  </div>
+  <aside class="lateral pilha" style="top:24px">
+    <section class="cartao cartao-pad pilha">
+      <h2 style="font-size:18px">Imagem</h2>
+      <div style="aspect-ratio:4/3;background:var(--placa);border-radius:8px;display:flex;align-items:center;justify-content:center;padding:16px">{{ imagem(p) }}</div>
+      <label class="campo">Foto (JPG, PNG ou WEBP)<input type="file" name="imagem" accept="image/jpeg,image/png,image/webp" style="padding-top:10px"></label>
+      {% if p.imagem %}<label class="check"><input type="checkbox" name="remover_imagem" value="1">Remover foto e usar a ilustração</label>{% endif %}
+      <label class="campo">Ilustração (sem foto)<select name="desenho">{% for k, v in DESENHOS.items() %}<option value="{{ k }}" {{ 'selected' if k == p.desenho }}>{{ v }}</option>{% endfor %}</select></label>
+    </section>
+    <button class="btn btn-primario btn-bloco">Salvar produto</button>
+  </aside>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+Pedido {{ pedido.codigo }} — {{ pedido.status_rotulo }}
+
+Cliente: {{ pedido.nome }}
+E-mail: {{ pedido.email }}
+WhatsApp: {{ pedido.telefone }}
+CPF/CNPJ: {{ pedido.documento or '-' }}
+
+Entrega: {{ pedido.entrega_nome }} ({{ pedido.frete_centavos|brl }})
+{% if pedido.entrega_id != 'retirada' %}Endereço: {{ pedido.endereco }}, {{ pedido.numero }} {{ pedido.complemento or '' }} - {{ pedido.bairro }} - {{ pedido.cidade }}/{{ pedido.uf }} - CEP {{ pedido.cep|cep }}
+{% endif %}Pagamento: {{ 'PIX Mercado Pago' if pedido.pagamento == 'pix_mp' else 'PIX manual (conferir comprovante)' }}
+
+{% for i in pedido.itens %}- {{ i.quantidade }}x {{ i.nome }} [{{ i.sku }}] {{ i.subtotal_centavos|brl }}
+{% endfor %}
+TOTAL: {{ pedido.total_centavos|brl }}
+
+Painel: {{ url_for('admin.pedido', pid=pedido.id, _external=True) }}

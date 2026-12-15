@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}{{ codigo }} — CNC Imports{% endblock %}
+{% block conteudo %}
+<div class="container vazio" style="padding:96px 24px">
+  <p class="eyebrow">Erro {{ codigo }}</p>
+  <h1 style="font-size:36px;margin:10px 0 14px">{{ mensagem }}</h1>
+  <a class="btn btn-primario" href="{{ url_for('loja.home') }}">Voltar para o início</a>
+</div>
+{% endblock %}

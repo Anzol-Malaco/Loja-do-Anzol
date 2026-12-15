@@ -1,0 +1,29 @@
+{% from "_macros.html" import avisos %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block titulo %}Painel{% endblock %} — CNC Imports</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+</head>
+<body>
+<div class="admin-layout">
+  <nav class="admin-menu" aria-label="Painel">
+    <a href="{{ url_for('admin.painel') }}" class="marca" style="font-size:18px;color:#fff;margin-bottom:16px">CNC IMPORTS</a>
+    {% set ep = request.endpoint %}
+    <a href="{{ url_for('admin.painel') }}" class="{{ 'ativo' if ep == 'admin.painel' }}">Visão geral</a>
+    <a href="{{ url_for('admin.pedidos_lista') }}" class="{{ 'ativo' if ep and ep.startswith('admin.pedido') }}">Pedidos</a>
+    <a href="{{ url_for('admin.produtos') }}" class="{{ 'ativo' if ep and ep.startswith('admin.produto') }}">Produtos</a>
+    <a href="{{ url_for('admin.configuracoes') }}" class="{{ 'ativo' if ep == 'admin.configuracoes' }}">Configurações</a>
+    <a href="{{ url_for('loja.home') }}" style="margin-top:auto">Ver loja ↗</a>
+    <a href="{{ url_for('conta.sair') }}">Sair</a>
+  </nav>
+  <main class="admin-conteudo">
+    {{ avisos() }}
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+</body>
+</html>

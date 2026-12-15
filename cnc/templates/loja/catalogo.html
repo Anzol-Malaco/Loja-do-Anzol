@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card, paginacao %}
+{% block titulo %}{{ categoria.nome if categoria else ('Busca: ' ~ q if q else 'Catálogo') }} — CNC Imports{% endblock %}
+{% block conteudo %}
+<div class="container">
+  <p class="migalha"><a href="{{ url_for('loja.home') }}">Início</a> / {% if categoria %}<a href="{{ url_for('loja.catalogo') }}">Catálogo</a> / {{ categoria.nome }}{% else %}Catálogo{% endif %}</p>
+  <div class="cabecalho-pagina">
+    <div>
+      <h1>{% if q %}Resultados para “{{ q }}”{% elif categoria %}{{ categoria.nome }}{% else %}Catálogo{% endif %}</h1>
+      <p class="muted" style="margin-top:4px">{{ pagina.total }} produto{{ 's' if pagina.total != 1 }}</p>
+    </div>
+    <form id="form-ordem" style="display:flex;gap:10px;align-items:center">
+      {% for k, vs in request.args.lists() if k not in ('ordem', 'pagina') %}{% for v in vs %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endfor %}
+      <label for="ordem" class="muted" style="font-size:14px">Ordenar por</label>
+      <select id="ordem" name="ordem" class="entrada" style="width:auto" data-auto-submit>
+        {% for v, r in [('relevancia','Relevância'),('menor-preco','Menor preço'),('maior-preco','Maior preço'),('diametro','Diâmetro'),('nome','Nome')] %}
+        <option value="{{ v }}" {{ 'selected' if v == ordem }}>{{ r }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-escuro btn-pequeno">Ordenar</button></noscript>
+    </form>
+  </div>
+
+  <div class="layout-catalogo">
+    <form class="cartao filtros" aria-label="Filtros">
+      {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+      <input type="hidden" name="ordem" value="{{ ordem }}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="font-size:18px">Filtros</h2>
+        {% if filtros_ativos %}<a class="link" style="font-size:13px" href="{{ url_for('loja.catalogo', cat=categoria.slug if categoria else None, q=q or None) }}">Limpar</a>{% endif %}
+      </div>
+      {% if hastes %}
+      <fieldset><legend>Haste</legend>
+        {% for h in hastes %}<label class="check"><input type="checkbox" name="haste" value="{{ h }}" {{ 'checked' if h in hastes_sel }} data-auto-submit>{{ h|mm }} mm{% if h == 3.175 %} (1/8"){% elif h == 12.7 %} (1/2"){% endif %}</label>{% endfor %}
+      </fieldset>
+      {% endif %}
+      <fieldset><legend>Material a cortar</legend>
+        {% for slug, nome in MATERIAIS.items() %}<label class="check"><input type="checkbox" name="material" value="{{ slug }}" {{ 'checked' if slug in materiais_sel }} data-auto-submit>{{ nome }}</label>{% endfor %}
+      </fieldset>
+      <fieldset><legend>Operação</legend>
+        {% for slug, nome in OPERACOES.items() %}<label class="check"><input type="checkbox" name="operacao" value="{{ slug }}" {{ 'checked' if slug in operacoes_sel }} data-auto-submit>{{ nome }}</label>{% endfor %}
+      </fieldset>
+      <noscript><button class="btn btn-escuro btn-bloco">Aplicar filtros</button></noscript>
+    </form>
+
+    <div class="resultados">
+      {% if pagina.items %}
+        <div class="grade-produtos">{% for p in pagina.items %}{{ card(p) }}{% endfor %}</div>
+        {{ paginacao(pagina, url_pagina) }}
+      {% else %}
+        <div class="cartao vazio">
+          <h2 style="font-size:22px">Nada encontrado com esses filtros</h2>
+          <p class="muted" style="margin:8px 0 18px">Tire algum filtro ou fale com a gente: talvez a gente tenha uma opção equivalente.</p>
+          {% set wa = whatsapp("Olá! Procuro uma fresa: " ~ (q or '')) %}
+          {% if wa %}<a class="btn btn-contorno" href="{{ wa }}" target="_blank" rel="noopener">Perguntar no WhatsApp</a>{% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

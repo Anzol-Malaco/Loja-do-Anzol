@@ -1,0 +1,16 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import paginacao %}
+{% block titulo %}Pedidos{% endblock %}
+{% block conteudo %}
+<h1>Pedidos</h1>
+<form class="barra-acoes">
+  <input class="entrada" style="max-width:320px" type="search" name="q" value="{{ q }}" placeholder="Código, nome ou e-mail" aria-label="Buscar pedidos">
+  <select class="entrada" style="max-width:240px" name="status" aria-label="Status" data-auto-submit>
+    <option value="">Todos os status</option>
+    {% for k, v in STATUS_PEDIDO.items() %}<option value="{{ k }}" {{ 'selected' if k == status }}>{{ v }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-escuro btn-pequeno">Filtrar</button>
+</form>
+{% include "admin/_tabela_pedidos.html" with context %}
+{% if pagina.pages > 1 %}<nav class="paginacao">{% for n in pagina.iter_pages() %}{% if n %}<a class="{{ 'atual' if n == pagina.page }}" href="{{ url_for('admin.pedidos_lista', pagina=n, status=status, q=q) }}">{{ n }}</a>{% else %}<span>…</span>{% endif %}{% endfor %}</nav>{% endif %}
+{% endblock %}

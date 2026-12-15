@@ -1,0 +1,9 @@
+Olá, {{ pedido.nome.split(' ')[0] }}!
+
+Seu pedido {{ pedido.codigo }} foi atualizado: {{ pedido.status_rotulo }}.
+{% if pedido.rastreio %}
+Código de rastreio: {{ pedido.rastreio }}
+{% endif %}
+Detalhes: {{ link }}
+
+CNC Imports

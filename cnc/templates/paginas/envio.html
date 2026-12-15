@@ -1,0 +1,10 @@
+{% extends "paginas/_layout.html" %}
+{% block texto %}
+<h2>Entrega expressa na região</h2>
+<p>Para Contagem, Belo Horizonte e cidades próximas (até {{ cfg.raio_local_km }} km), entregamos com portador próprio: {{ cfg.prazo_local|lower }}. O valor é calculado pela distância{% if cfg.frete_gratis_local not in ('', '0', '0.00') %} e é grátis para pedidos acima de {{ (cfg.frete_gratis_local|float * 100)|int|brl }}{% endif %}.</p>
+<h2>Envio para todo o Brasil</h2>
+<p>Enviamos pelos Correios e por transportadoras parceiras. O valor e o prazo de cada opção aparecem quando você informa o CEP, no produto ou no carrinho. Postamos em até 2 dias úteis após a confirmação do pagamento e enviamos o código de rastreio por e-mail.</p>
+<h2>Retirada</h2>
+<p>Se preferir, retire sem custo em Contagem. Avisamos quando o pedido estiver separado.</p>
+{% include "paginas/_contato_loja.html" %}
+{% endblock %}

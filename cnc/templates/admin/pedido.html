@@ -1,0 +1,51 @@
+{% extends "admin/_layout.html" %}
+{% block titulo %}Pedido {{ p.codigo }}{% endblock %}
+{% block conteudo %}
+<p class="migalha" style="padding:0"><a href="{{ url_for('admin.pedidos_lista') }}">Pedidos</a> / {{ p.codigo }}</p>
+<div class="barra-acoes" style="justify-content:space-between">
+  <h1>Pedido {{ p.codigo }}</h1>
+  <span class="etapa-status {{ p.status }}">{{ p.status_rotulo }}</span>
+</div>
+<div class="layout-compra" style="padding:0">
+  <div class="principal">
+    <section class="cartao cartao-pad pilha">
+      <h2 style="font-size:18px">Itens</h2>
+      <div class="rolagem"><table class="tabela">
+        <thead><tr><th>SKU</th><th>Produto</th><th>Qtd</th><th>Unit.</th><th>Subtotal</th></tr></thead>
+        <tbody>{% for i in p.itens %}<tr><td class="mono">{{ i.sku }}</td><td>{{ i.nome }}</td><td>{{ i.quantidade }}</td><td>{{ i.preco_unit_centavos|brl }}</td><td>{{ i.subtotal_centavos|brl }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <div style="max-width:360px;margin-left:auto;width:100%">
+        <div class="resumo-linha"><span>Subtotal</span><span>{{ p.subtotal_centavos|brl }}</span></div>
+        {% if p.desconto_centavos %}<div class="resumo-linha"><span>Desconto PIX</span><span>−{{ p.desconto_centavos|brl }}</span></div>{% endif %}
+        <div class="resumo-linha"><span>{{ p.entrega_nome }}</span><span>{{ p.frete_centavos|brl }}</span></div>
+        <div class="resumo-linha resumo-total"><span>Total</span><span>{{ p.total_centavos|brl }}</span></div>
+      </div>
+    </section>
+    <form method="post" class="cartao cartao-pad pilha">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2 style="font-size:18px">Atualizar pedido</h2>
+      <div class="grade-campos">
+        <label class="campo">Status<select name="status">{% for k, v in STATUS_PEDIDO.items() %}<option value="{{ k }}" {{ 'selected' if k == p.status }}>{{ v }}</option>{% endfor %}</select></label>
+        <label class="campo">Código de rastreio<input name="rastreio" value="{{ p.rastreio or '' }}"></label>
+      </div>
+      <label class="campo">Observações internas<textarea name="observacoes">{{ p.observacoes or '' }}</textarea></label>
+      <p class="muted" style="font-size:14px">Ao mudar o status, o cliente recebe um e-mail. Cancelar devolve os itens ao estoque.</p>
+      <button class="btn btn-primario">Salvar</button>
+    </form>
+  </div>
+  <aside class="lateral cartao cartao-pad pilha" style="top:24px">
+    <h2 style="font-size:18px">Cliente</h2>
+    <p>{{ p.nome }}<br><a class="link" href="mailto:{{ p.email }}">{{ p.email }}</a><br>
+      {% set wa_cliente = 'https://wa.me/55' ~ p.telefone if p.telefone|length <= 11 else 'https://wa.me/' ~ p.telefone %}
+      <a class="link" href="{{ wa_cliente }}" target="_blank" rel="noopener">WhatsApp {{ p.telefone }}</a><br>
+      {% if p.documento %}<span class="mono">{{ p.documento }}</span>{% endif %}</p>
+    <h2 style="font-size:18px">Entrega</h2>
+    <p>{{ p.entrega_nome }}{% if p.entrega_prazo %}<br><span class="muted">{{ p.entrega_prazo }}</span>{% endif %}</p>
+    {% if p.entrega_id != 'retirada' %}<p>{{ p.endereco }}, {{ p.numero }}{% if p.complemento %} — {{ p.complemento }}{% endif %}<br>{{ p.bairro }} · {{ p.cidade }}/{{ p.uf }}<br>CEP {{ p.cep|cep }}</p>{% endif %}
+    <h2 style="font-size:18px">Pagamento</h2>
+    <p>{{ 'PIX Mercado Pago' if p.pagamento == 'pix_mp' else 'PIX manual — confira o comprovante' }}{% if p.mp_payment_id %}<br><span class="mono muted" style="font-size:12px">MP #{{ p.mp_payment_id }}</span>{% endif %}</p>
+    <p class="muted" style="font-size:13px">Criado em {{ p.criado_em|data }} (UTC)</p>
+    <a class="link" href="{{ link }}" target="_blank" rel="noopener">Página do cliente ↗</a>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+Olá, {{ pedido.nome.split(' ')[0] }}!
+
+Recebemos seu pedido {{ pedido.codigo }} na CNC Imports.
+
+{% for i in pedido.itens %}- {{ i.quantidade }}x {{ i.nome }} ({{ i.sku }}): {{ i.subtotal_centavos|brl }}
+{% endfor %}
+Subtotal: {{ pedido.subtotal_centavos|brl }}
+{% if pedido.desconto_centavos %}Desconto PIX: -{{ pedido.desconto_centavos|brl }}
+{% endif %}Entrega ({{ pedido.entrega_nome }}): {{ pedido.frete_centavos|brl }}
+TOTAL: {{ pedido.total_centavos|brl }}
+
+{% if pedido.status == 'aguardando_pagamento' %}Para pagar e acompanhar o pedido, acesse:{% else %}Acompanhe o pedido em:{% endif %}
+{{ link }}
+
+Obrigado pela preferência!
+CNC Imports

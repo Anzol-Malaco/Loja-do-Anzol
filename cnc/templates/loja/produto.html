@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card, imagem %}
+{% block titulo %}{{ p.nome }} — CNC Imports{% endblock %}
+{% block descricao %}{{ p.nome }}{% if p.resumo_tecnico() %} · {{ p.resumo_tecnico() }}{% endif %}. Entrega no mesmo dia em Contagem/BH e envio para todo o Brasil.{% endblock %}
+{% block conteudo %}
+{% set pct = cfg.pix_desconto_pct|float %}
+<div class="container">
+  <p class="migalha" style="margin-bottom:20px"><a href="{{ url_for('loja.home') }}">Início</a> /
+    {% if p.categoria %}<a href="{{ url_for('loja.catalogo', cat=p.categoria.slug) }}">{{ p.categoria.nome }}</a> / {% endif %}{{ p.nome }}</p>
+
+  <div class="produto-topo">
+    <div class="produto-galeria">
+      <div class="cartao principal">{{ imagem(p, cotas=True) }}</div>
+      {% if not p.imagem %}<p class="muted" style="font-size:13px;margin-top:8px">Ilustração técnica com as medidas do produto.</p>{% endif %}
+    </div>
+
+    <div class="produto-info">
+      <div>
+        <p class="mono muted" style="font-size:12px;margin-bottom:8px">CÓD. {{ p.sku }}{% if p.material_ferramenta %} · {{ p.material_ferramenta }}{% endif %}</p>
+        <h1>{{ p.nome }}</h1>
+        {% if p.descricao %}<p style="margin-top:12px;color:var(--texto-2);white-space:pre-line">{{ p.descricao }}</p>{% endif %}
+      </div>
+
+      <div class="cartao cartao-pad" style="display:flex;flex-direction:column;gap:4px">
+        {% if pct > 0 %}
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+          <span class="preco-grande">{{ (p.preco_centavos * (1 - pct / 100))|round|int|brl }}</span>
+          <span style="font-size:14px;font-weight:600;color:var(--destaque)">no PIX · {{ cfg.pix_desconto_pct }}% off</span>
+        </div>
+        <span class="muted" style="font-size:14px">Preço sem desconto: {{ p.preco_centavos|brl }}</span>
+        {% else %}
+        <span class="preco-grande">{{ p.preco_centavos|brl }}</span>
+        {% endif %}
+        {% if p.faixas %}
+        <div class="chips" style="margin-top:10px;font-family:var(--fonte);font-size:13px">
+          {% for f in p.faixas %}<span>{{ f.qtd_min }}+ un.: {{ f.preco_centavos|brl }} cada</span>{% endfor %}
+        </div>
+        {% endif %}
+
+        {% if p.disponivel %}
+        <form method="post" action="{{ url_for('loja.carrinho_adicionar') }}" style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="produto_id" value="{{ p.id }}">
+          <div class="qtd" data-qtd>
+            <button type="button" data-menos aria-label="Diminuir quantidade">−</button>
+            <label class="sr-only" for="quantidade">Quantidade</label>
+            <input id="quantidade" name="quantidade" type="number" min="1" max="{{ p.estoque if p.estoque is not none else 999 }}" value="1" inputmode="numeric">
+            <button type="button" data-mais aria-label="Aumentar quantidade">+</button>
+          </div>
+          <button class="btn btn-primario" style="flex:1 1 200px" type="submit">Adicionar ao carrinho</button>
+        </form>
+        {% if p.estoque is not none and p.estoque <= 5 %}<p style="font-size:14px;color:var(--destaque);font-weight:600;margin-top:8px">Restam {{ p.estoque }} em estoque.</p>{% endif %}
+        {% else %}
+        <p style="margin-top:12px;font-weight:600">Produto indisponível no momento.</p>
+        {% endif %}
+        {% set wa = whatsapp("Olá! A fresa " ~ p.nome ~ " (cód. " ~ p.sku ~ ") serve na minha máquina?") %}
+        {% if wa %}<a class="btn btn-contorno" style="margin-top:10px" href="{{ wa }}" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>Esta fresa serve na minha máquina?</a>{% endif %}
+      </div>
+
+      <form class="cartao cartao-pad" data-frete data-produto="{{ p.id }}" style="display:flex;flex-direction:column;gap:14px">
+        <label class="campo">Calcular frete e prazo
+          <span style="display:flex;gap:8px">
+            <input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="Seu CEP" maxlength="9" data-cep>
+            <button class="btn btn-escuro btn-pequeno" type="submit" style="min-height:46px">OK</button>
+          </span>
+        </label>
+        <div class="linhas-frete" data-resultado aria-live="polite"></div>
+      </form>
+    </div>
+  </div>
+
+  <div style="margin-top:56px;display:flex;flex-wrap:wrap;gap:48px;padding-bottom:72px">
+    <section style="flex:1 1 520px;min-width:0">
+      <h2 style="font-size:26px;margin-bottom:16px">Especificações</h2>
+      <table class="tabela"><tbody>
+        {% if p.diametro_mm %}<tr><th scope="row">Diâmetro</th><td class="mono">{{ p.diametro_mm|mm }} mm</td></tr>{% endif %}
+        {% if p.haste_mm %}<tr><th scope="row">Haste</th><td class="mono">{{ p.haste_mm|mm }} mm</td></tr>{% endif %}
+        {% if p.corte_mm or p.total_mm %}<tr><th scope="row">Comprimento de corte / total</th><td class="mono">{{ (p.corte_mm|mm ~ ' mm') if p.corte_mm else '—' }} / {{ (p.total_mm|mm ~ ' mm') if p.total_mm else '—' }}</td></tr>{% endif %}
+        {% if p.cortes or p.geometria %}<tr><th scope="row">Cortes · geometria</th><td class="mono">{{ p.cortes or '—' }}{% if p.geometria %} · {{ p.geometria }}{% endif %}</td></tr>{% endif %}
+        {% if p.angulo %}<tr><th scope="row">Ângulo</th><td class="mono">{{ p.angulo }}°</td></tr>{% endif %}
+        {% if p.material_ferramenta %}<tr><th scope="row">Material da ferramenta</th><td class="mono">{{ p.material_ferramenta }}</td></tr>{% endif %}
+        {% if p.lista_materiais %}<tr><th scope="row">Indicada para</th><td class="mono">{% for m in p.lista_materiais %}{{ MATERIAIS[m] }}{{ ', ' if not loop.last }}{% endfor %}</td></tr>{% endif %}
+        {% if p.lista_operacoes %}<tr><th scope="row">Operações</th><td class="mono">{% for o in p.lista_operacoes %}{{ OPERACOES[o] }}{{ ', ' if not loop.last }}{% endfor %}</td></tr>{% endif %}
+        <tr><th scope="row">Código</th><td class="mono">{{ p.sku }}</td></tr>
+      </tbody></table>
+    </section>
+    <section style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:16px">
+      {% if p.parametros %}
+      <div class="caixa-escura"><strong>PARÂMETROS SUGERIDOS</strong><p style="margin-top:8px">{{ p.parametros }}</p>
+        <p style="margin-top:8px;color:#C4C7CC">Na dúvida, confirme com a gente antes do primeiro corte.</p></div>
+      {% endif %}
+      {% if relacionados %}
+      <h2 style="font-size:26px">Veja também</h2>
+      <div class="grade-produtos" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">{% for r in relacionados %}{{ card(r) }}{% endfor %}</div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

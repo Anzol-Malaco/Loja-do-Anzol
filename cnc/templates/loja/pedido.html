@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block titulo %}Pedido {{ pedido.codigo }} — CNC Imports{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block conteudo %}
+<div class="container" style="padding-top:32px;padding-bottom:80px">
+  <div class="layout-compra">
+    <div class="principal">
+      <div class="cartao cartao-pad pilha">
+        <p class="eyebrow">Pedido {{ pedido.codigo }}</p>
+        <h1 style="font-size:32px">{% if pedido.status == 'aguardando_pagamento' %}Falta só o pagamento{% else %}Obrigado, {{ pedido.nome.split(' ')[0] }}!{% endif %}</h1>
+        <p><span class="etapa-status {{ pedido.status }}" data-status-rotulo>{{ pedido.status_rotulo }}</span></p>
+        <p class="muted">Enviamos os detalhes para {{ pedido.email }}. Guarde este link para acompanhar o pedido.</p>
+
+        {% if pedido.status == 'aguardando_pagamento' %}
+          {% if pedido.pagamento == 'pix_mp' and pedido.pix_copia_cola %}
+          <div class="pilha" data-acompanhar="{{ url_for('loja.pedido_status', codigo=pedido.codigo, t=request.args.get('t')) }}">
+            <h2 style="font-size:22px">Pague {{ pedido.total_centavos|brl }} com PIX</h2>
+            <p>Abra o app do seu banco e escaneie o QR code, ou use o PIX copia e cola. A confirmação aparece aqui sozinha.</p>
+            <img class="qr" src="data:image/png;base64,{{ pedido.pix_qr_base64 }}" alt="QR code PIX do pedido {{ pedido.codigo }}">
+            <div class="copia" id="pix-copia">{{ pedido.pix_copia_cola }}</div>
+            <button class="btn btn-escuro" type="button" data-copiar="#pix-copia">Copiar código PIX</button>
+          </div>
+          {% elif pedido.pagamento == 'pix_manual' %}
+          <div class="pilha">
+            <h2 style="font-size:22px">Pague {{ pedido.total_centavos|brl }} com PIX</h2>
+            <p>Chave PIX da CNC Imports:</p>
+            <div class="copia" id="pix-chave" style="font-size:16px">{{ cfg.chave_pix }}</div>
+            <button class="btn btn-escuro" type="button" data-copiar="#pix-chave">Copiar chave PIX</button>
+            {% set wa = whatsapp("Olá! Segue o comprovante do pedido " ~ pedido.codigo ~ " (" ~ (pedido.total_centavos|brl) ~ ").") %}
+            {% if wa %}<a class="btn btn-contorno" href="{{ wa }}" target="_blank" rel="noopener">Enviar comprovante pelo WhatsApp</a>{% endif %}
+            <p class="muted" style="font-size:14px">Assim que conferirmos o pagamento, você recebe a confirmação por e-mail.</p>
+          </div>
+          {% else %}
+          <p>Não conseguimos gerar o PIX automaticamente. {% set wa = whatsapp("Olá! Preciso pagar o pedido " ~ pedido.codigo) %}{% if wa %}<a class="link" href="{{ wa }}">Fale com a gente pelo WhatsApp</a> para concluir.{% endif %}</p>
+          {% endif %}
+        {% endif %}
+        {% if pedido.rastreio %}<p><strong>Código de rastreio:</strong> <span class="mono">{{ pedido.rastreio }}</span></p>{% endif %}
+      </div>
+    </div>
+
+    <aside class="lateral cartao cartao-pad">
+      <h2 style="font-size:20px;margin-bottom:12px">Resumo</h2>
+      {% for i in pedido.itens %}
+      <div class="resumo-linha" style="font-size:14px"><span>{{ i.quantidade }}× {{ i.nome }}</span><span style="white-space:nowrap">{{ i.subtotal_centavos|brl }}</span></div>
+      {% endfor %}
+      <div class="resumo-linha" style="border-top:1px solid var(--linha);margin-top:8px;padding-top:10px"><span>Subtotal</span><span>{{ pedido.subtotal_centavos|brl }}</span></div>
+      {% if pedido.desconto_centavos %}<div class="resumo-linha" style="color:var(--ok)"><span>Desconto PIX</span><span>−{{ pedido.desconto_centavos|brl }}</span></div>{% endif %}
+      <div class="resumo-linha"><span>{{ pedido.entrega_nome }}</span><span>{{ pedido.frete_centavos|brl if pedido.frete_centavos else 'Grátis' }}</span></div>
+      <div class="resumo-linha resumo-total"><span>Total</span><span>{{ pedido.total_centavos|brl }}</span></div>
+      <p class="muted" style="font-size:14px;margin-top:12px">{{ pedido.entrega_prazo or '' }}</p>
+      {% if pedido.entrega_id != 'retirada' %}<p style="font-size:14px;margin-top:8px">{{ pedido.endereco }}, {{ pedido.numero }}{% if pedido.complemento %} — {{ pedido.complemento }}{% endif %}<br>{{ pedido.bairro }} · {{ pedido.cidade }}/{{ pedido.uf }} · {{ pedido.cep|cep }}</p>{% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

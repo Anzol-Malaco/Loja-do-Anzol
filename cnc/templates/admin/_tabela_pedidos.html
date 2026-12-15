@@ -1,0 +1,18 @@
+{% set lista = recentes if recentes is defined else pagina.items %}
+{% if lista %}
+<div class="rolagem"><table class="tabela">
+  <thead><tr><th>Pedido</th><th>Data</th><th>Cliente</th><th>Entrega</th><th>Status</th><th>Total</th></tr></thead>
+  <tbody>
+  {% for p in lista %}
+  <tr>
+    <td class="mono"><a class="link" href="{{ url_for('admin.pedido', pid=p.id) }}">{{ p.codigo }}</a></td>
+    <td>{{ p.criado_em|data }}</td>
+    <td>{{ p.nome }}<br><span class="muted" style="font-size:13px">{{ p.cidade or '' }}{% if p.uf %}/{{ p.uf }}{% endif %}</span></td>
+    <td>{{ p.entrega_nome }}</td>
+    <td><span class="etapa-status {{ p.status }}">{{ p.status_rotulo }}</span></td>
+    <td style="white-space:nowrap">{{ p.total_centavos|brl }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="muted">Nenhum pedido.</p>{% endif %}
