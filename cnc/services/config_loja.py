@@ -14,7 +14,10 @@ PADROES = {
     "frete_local_base": ("15.00", "Entrega local: valor base (R$)", "dinheiro"),
     "frete_local_por_km": ("0.00", "Entrega local: adicional por km acima de 5 km (R$)", "dinheiro"),
     "frete_gratis_local": ("300.00", "Entrega local grátis acima de (R$, 0 = nunca)", "dinheiro"),
-    "prazo_local": ("Mesmo dia para pedidos pagos até 14h", "Texto do prazo da entrega local", "texto"),
+    "cidades_entrega_local": ("Contagem, Belo Horizonte, Betim, Ibirité",
+                              "Cidades com entrega local quando não der para medir a distância "
+                              "(separadas por vírgula; use Cidade/UF se for de outro estado)", "texto"),
+    "prazo_local":("Mesmo dia para pedidos pagos até 14h", "Texto do prazo da entrega local", "texto"),
     "retirada_ativa": ("1", "Permitir retirada no local (1 = sim, 0 = não)", "numero"),
     "frete_nacional_fixo": ("", "Frete nacional fixo (R$) quando o Melhor Envio não estiver configurado; vazio = desativado", "dinheiro"),
     "embalagem_cm": ("20x12x5", "Embalagem padrão (C x L x A, em cm)", "texto"),

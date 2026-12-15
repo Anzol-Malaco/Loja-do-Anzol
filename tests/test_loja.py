@@ -211,3 +211,40 @@ def test_webhook_valor_errado_nao_aprova(client, app, monkeypatch):
     client.post("/webhooks/mercadopago", json={"type": "payment", "data": {"id": "123"}})
     with app.app_context():
         assert Pedido.query.one().status == "aguardando_pagamento"
+
+
+def _ids(opcoes):
+    return {o.id: o for o in opcoes}
+
+
+def test_entrega_local_pela_cidade_quando_sem_distancia(app, monkeypatch):
+    monkeypatch.setattr(frete, "distancia_km", lambda a, b: None)
+    cidades = {"30130010": ("Belo Horizonte", "MG"), "01310100": ("São Paulo", "SP"), "32115190": ("Contagem", "MG")}
+    monkeypatch.setattr(frete, "consultar_cep", lambda cep: dict(
+        zip(("cidade", "uf"), cidades[cep]), lat=None, lng=None))
+    with app.app_context():
+        bh = _ids(frete.calcular_opcoes("30130-010", 1000, 100))
+        assert bh["local"].nome == "Entrega expressa (Belo Horizonte)" and bh["local"].valor == 1500
+        assert "local" not in _ids(frete.calcular_opcoes("01310100", 1000, 100))
+        assert _ids(frete.calcular_opcoes("30130010", 40000, 100))["local"].valor == 0  # acima do frete grátis
+
+
+def test_fora_do_raio_nao_usa_lista_de_cidades(app, monkeypatch):
+    monkeypatch.setattr(frete, "distancia_km", lambda a, b: 40.0)
+    monkeypatch.setattr(frete, "cidade_atendida", lambda *a: "Belo Horizonte")
+    with app.app_context():
+        assert "local" not in _ids(frete.calcular_opcoes("30130010", 1000, 100))
+
+
+def test_consulta_cep_usa_servico_reserva(app, monkeypatch):
+    frete._info_cep.clear()
+    respostas = {
+        "awesomeapi": None,  # bloqueado
+        "brasilapi": {"city": "Contagem", "state": "MG",
+                      "location": {"coordinates": {"latitude": "-19.93", "longitude": "-44.05"}}},
+    }
+    monkeypatch.setattr(frete, "_get_json", lambda url: next(
+        (v for k, v in respostas.items() if k in url), None))
+    with app.app_context():
+        info = frete.consultar_cep("32115190")
+        assert (info["cidade"], info["uf"], info["lat"], info["lng"]) == ("Contagem", "MG", -19.93, -44.05)

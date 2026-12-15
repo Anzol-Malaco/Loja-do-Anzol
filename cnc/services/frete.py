@@ -29,21 +29,96 @@ def limpar_cep(cep):
     return digitos if len(digitos) == 8 else None
 
 
+HEADERS = {"User-Agent": "CNC-Imports-Loja/1.0", "Accept": "application/json"}
+
+# Cache em memória das consultas de CEP bem-sucedidas (falhas não são guardadas)
+_info_cep = {}
+
+
+def _float(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _get_json(url):
+    try:
+        r = requests.get(url, timeout=TIMEOUT, headers=HEADERS)
+    except requests.RequestException as e:
+        current_app.logger.warning("Consulta de CEP falhou (%s): %s", url, e)
+        return None
+    if r.status_code != 200:
+        current_app.logger.warning("Consulta de CEP recusada (%s): HTTP %s %s", url, r.status_code, r.text[:120])
+        return None
+    try:
+        d = r.json()
+    except ValueError:
+        current_app.logger.warning("Consulta de CEP devolveu resposta inválida (%s)", url)
+        return None
+    return d if isinstance(d, dict) and not d.get("erro") else None
+
+
+def consultar_cep(cep):
+    """Cidade, UF e (se possível) coordenadas do CEP, tentando três serviços públicos."""
+    if cep in _info_cep:
+        return _info_cep[cep]
+    info = {"cidade": None, "uf": None, "lat": None, "lng": None}
+
+    d = _get_json(f"https://cep.awesomeapi.com.br/json/{cep}")
+    if d:
+        info.update(cidade=d.get("city"), uf=d.get("state"), lat=_float(d.get("lat")), lng=_float(d.get("lng")))
+
+    if info["lat"] is None or not info["cidade"]:
+        d = _get_json(f"https://brasilapi.com.br/api/cep/v2/{cep}")
+        if d:
+            coords = (d.get("location") or {}).get("coordinates") or {}
+            info["cidade"] = info["cidade"] or d.get("city")
+            info["uf"] = info["uf"] or d.get("state")
+            if info["lat"] is None:
+                info["lat"], info["lng"] = _float(coords.get("latitude")), _float(coords.get("longitude"))
+
+    if not info["cidade"]:
+        d = _get_json(f"https://viacep.com.br/ws/{cep}/json/")
+        if d:
+            info.update(cidade=d.get("localidade"), uf=d.get("uf"))
+
+    if info["cidade"]:
+        _info_cep[cep] = info
+    return info
+
+
 def _coordenadas(cep):
     cache = db.session.get(CEPCache, cep)
     if cache:
         return cache.lat, cache.lng
-    for tentativa in (cep, cep[:5] + "000"):
-        try:
-            r = requests.get(f"https://cep.awesomeapi.com.br/json/{tentativa}", timeout=TIMEOUT)
-            if r.status_code == 200:
-                d = r.json()
-                lat, lng = float(d["lat"]), float(d["lng"])
-                db.session.add(CEPCache(cep=cep, lat=lat, lng=lng))
-                db.session.commit()
-                return lat, lng
-        except (requests.RequestException, KeyError, ValueError, TypeError) as e:
-            current_app.logger.warning("Falha ao geolocalizar CEP %s: %s", tentativa, e)
+    info = consultar_cep(cep)
+    if info["lat"] is None or info["lng"] is None:
+        return None
+    db.session.add(CEPCache(cep=cep, lat=info["lat"], lng=info["lng"]))
+    db.session.commit()
+    return info["lat"], info["lng"]
+
+
+def _normalizar(texto):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode()
+    return " ".join(t.lower().split())
+
+
+def cidade_atendida(cep_destino, cep_origem):
+    """Plano B quando não há distância: o CEP está numa das cidades da entrega local?"""
+    destino = consultar_cep(cep_destino)
+    if not destino["cidade"]:
+        return None
+    uf_origem = consultar_cep(cep_origem)["uf"] if cep_origem else None
+    for item in config_loja.obter("cidades_entrega_local").split(","):
+        nome, _, uf = item.partition("/")
+        if not nome.strip():
+            continue
+        uf = (uf.strip() or uf_origem or "").upper()
+        if _normalizar(nome) == _normalizar(destino["cidade"]) and (not uf or uf == (destino["uf"] or "").upper()):
+            return destino["cidade"]
     return None
 
 
@@ -124,13 +199,21 @@ def calcular_opcoes(cep_destino, subtotal, peso_g):
 
     dist = distancia_km(origem, cep) if origem else None
     raio = config_loja.obter_float("raio_local_km", 0)
-    if dist is not None and dist <= raio:
-        valor = config_loja.obter_centavos("frete_local_base")
-        valor += int(max(0.0, dist - 5) * config_loja.obter_centavos("frete_local_por_km"))
-        gratis = config_loja.obter_centavos("frete_gratis_local")
-        if gratis and subtotal >= gratis:
-            valor = 0
-        opcoes.append(Opcao("local", f"Entrega expressa ({dist:g} km)", config_loja.obter("prazo_local"), valor))
+    gratis = config_loja.obter_centavos("frete_gratis_local")
+    valor = config_loja.obter_centavos("frete_local_base")
+    if dist is not None:
+        if dist <= raio:
+            valor += int(max(0.0, dist - 5) * config_loja.obter_centavos("frete_local_por_km"))
+            if gratis and subtotal >= gratis:
+                valor = 0
+            opcoes.append(Opcao("local", f"Entrega expressa ({dist:g} km)", config_loja.obter("prazo_local"), valor))
+    else:
+        # Sem coordenadas (serviço de CEP fora do ar): decide pela cidade, com o valor base
+        cidade = cidade_atendida(cep, origem)
+        if cidade:
+            if gratis and subtotal >= gratis:
+                valor = 0
+            opcoes.append(Opcao("local", f"Entrega expressa ({cidade})", config_loja.obter("prazo_local"), valor))
 
     nacionais = _melhor_envio(cep, subtotal, peso_g)
     if nacionais:
