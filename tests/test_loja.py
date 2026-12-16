@@ -168,6 +168,88 @@ def test_admin_fluxo(client, app):
     assert client.get("/admin/produtos/exportar").status_code == 200
 
 
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+
+
+class S3Falso:
+    def __init__(self):
+        self.objetos, self.apagados = {}, []
+
+    def upload_fileobj(self, stream, bucket, chave, ExtraArgs):
+        self.objetos[(bucket, chave)] = (stream.read(), ExtraArgs)
+
+    def delete_object(self, Bucket, Key):
+        self.apagados.append((Bucket, Key))
+
+
+def _admin_logado(client, app):
+    with app.app_context():
+        u = Usuario(email="adm@cnc.test", nome="Admin", is_admin=True)
+        u.set_senha("senha-forte-1")
+        db.session.add(u)
+        db.session.commit()
+    client.post("/conta/entrar", data={"email": "adm@cnc.test", "senha": "senha-forte-1"})
+
+
+def _enviar_foto(client, pid, conteudo=PNG, nome="foto.png"):
+    import io
+    return client.post(f"/admin/produtos/{pid}", content_type="multipart/form-data", data={
+        "nome": "Fresa Teste 6x22 mm haste 6 mm", "preco": "50", "ativo": "1", "desenho": "topo",
+        "imagem": (io.BytesIO(conteudo), nome)})
+
+
+def test_foto_vai_para_o_bucket(client, app, monkeypatch):
+    from cnc.services import fotos
+    s3 = S3Falso()
+    monkeypatch.setattr(fotos, "_cliente", lambda: s3)
+    app.config.update(S3_BUCKET="loja", S3_ENDPOINT="https://conta.r2.cloudflarestorage.com",
+                      S3_ACCESS_KEY="k", S3_SECRET_KEY="s", S3_PUBLIC_URL="https://pub-x.r2.dev/")
+    _admin_logado(client, app)
+    pid = _pid(app)
+    assert _enviar_foto(client, pid).status_code == 302
+    with app.app_context():
+        url1 = db.session.get(Produto, pid).imagem
+    assert url1.startswith("https://pub-x.r2.dev/produtos/") and url1.endswith(".png")
+    [((bucket, chave), (dados, extra))] = s3.objetos.items()
+    assert bucket == "loja" and url1.endswith(chave) and dados == PNG and extra["ContentType"] == "image/png"
+    # a página do produto mostra a foto do bucket
+    with app.app_context():
+        slug = db.session.get(Produto, pid).slug
+    assert url1 in client.get(f"/p/{slug}").get_data(as_text=True)
+    # trocar a foto apaga a antiga do bucket
+    _enviar_foto(client, pid)
+    assert s3.apagados == [("loja", url1.removeprefix("https://pub-x.r2.dev/"))]
+    # arquivo que não é imagem é recusado e a foto atual fica
+    _enviar_foto(client, pid, conteudo=b"<script>", nome="x.png")
+    with app.app_context():
+        assert db.session.get(Produto, pid).imagem.startswith("https://pub-x.r2.dev/produtos/")
+    assert "Bucket externo" in client.get("/admin/configuracoes").get_data(as_text=True)
+
+
+def test_foto_compartilhada_nao_e_apagada(client, app, monkeypatch):
+    from cnc.services import fotos
+    apagadas = []
+    monkeypatch.setattr(fotos, "apagar", apagadas.append)
+    _admin_logado(client, app)
+    pid = _pid(app)
+    with app.app_context():
+        db.session.get(Produto, pid).imagem = "https://cdn.exemplo/comum.png"
+        Produto.query.filter_by(sku="T2").one().imagem = "https://cdn.exemplo/comum.png"
+        db.session.commit()
+    _enviar_foto(client, pid)
+    assert apagadas == []
+
+
+def test_foto_sem_bucket_fica_no_disco(client, app):
+    _admin_logado(client, app)
+    pid = _pid(app)
+    _enviar_foto(client, pid)
+    with app.app_context():
+        nome = db.session.get(Produto, pid).imagem
+    assert not nome.startswith("http") and (Path(app.config["UPLOAD_DIR"]) / nome).read_bytes() == PNG
+    assert client.get(f"/media/{nome}").status_code == 200
+
+
 def test_importar_planilha_antiga(app):
     antiga = RAIZ / "produtos.xlsx"
     if not antiga.exists():

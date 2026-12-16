@@ -6,6 +6,7 @@
   <div class="cartao kpi"><span class="muted">PIX Mercado Pago</span><div class="numero" style="font-size:20px">{{ 'Conectado' if mp else 'Não configurado' }}</div></div>
   <div class="cartao kpi"><span class="muted">Melhor Envio (fretes)</span><div class="numero" style="font-size:20px">{{ 'Conectado' if me else 'Não configurado' }}</div></div>
   <div class="cartao kpi"><span class="muted">E-mail (SMTP)</span><div class="numero" style="font-size:20px">{{ 'Conectado' if smtp else 'Não configurado' }}</div></div>
+  <div class="cartao kpi"><span class="muted">Fotos dos produtos</span><div class="numero" style="font-size:20px">{{ 'Bucket externo' if s3 else 'Disco do servidor' }}</div></div>
 </div>
 <p class="muted" style="font-size:14px">As integrações acima são configuradas por variáveis de ambiente no Render (veja o README).</p>
 <form method="post" class="cartao cartao-pad pilha">

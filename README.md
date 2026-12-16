@@ -51,6 +51,16 @@ Crie uma aplicação em <https://www.mercadopago.com.br/developers>, copie o **A
 
 Gere um token em **Melhor Envio › Integrações › Permissões de acesso** (escopo `shipping-calculate`) e coloque em `MELHOR_ENVIO_TOKEN`; `MELHOR_ENVIO_CONTATO` é o e-mail técnico exigido pela API. Ajuste o tamanho da embalagem padrão e o peso de cada produto no painel.
 
+### Fotos (Cloudflare R2 ou outro S3)
+
+Sem disco permanente (plano grátis do Render), as fotos enviadas ao servidor somem a cada deploy. Use um bucket compatível com S3:
+
+1. **Cloudflare R2** (10 GB grátis, sem custo de saída): crie um bucket, ative **Settings › Public Development URL** (ou ligue um domínio seu) e crie um token em **Manage API tokens** com permissão *Object Read & Write* só nesse bucket.
+2. No Render, preencha `S3_BUCKET`, `S3_ENDPOINT` (`https://<id-da-conta>.r2.cloudflarestorage.com`), `S3_REGION=auto`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` e `S3_PUBLIC_URL` (o endereço público, ex.: `https://pub-xxxx.r2.dev`).
+3. Em **/admin/configuracoes** aparece se o armazenamento externo está ativo.
+
+Fotos enviadas antes de configurar o bucket ficam no disco local e não são migradas.
+
 ### E-mail
 
 Qualquer SMTP serve. Sem SMTP configurado, os e-mails aparecem só no log, e a loja funciona normalmente.

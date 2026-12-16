@@ -44,6 +44,14 @@ class Config:
     MAIL_FROM = os.environ.get("MAIL_FROM") or MAIL_USERNAME
     MAIL_LOJA = os.environ.get("MAIL_LOJA") or MAIL_FROM  # quem recebe avisos de pedido
 
+    # Fotos em armazenamento compatível com S3 (Cloudflare R2, Backblaze B2...). Vazio = disco local.
+    S3_BUCKET = os.environ.get("S3_BUCKET")
+    S3_ENDPOINT = os.environ.get("S3_ENDPOINT")
+    S3_REGION = os.environ.get("S3_REGION", "auto")
+    S3_ACCESS_KEY = os.environ.get("S3_ACCESS_KEY")
+    S3_SECRET_KEY = os.environ.get("S3_SECRET_KEY")
+    S3_PUBLIC_URL = os.environ.get("S3_PUBLIC_URL")  # endereço público do bucket, sem / no fim
+
     # Mercado Pago
     MP_ACCESS_TOKEN = os.environ.get("MERCADO_PAGO_ACCESS_TOKEN")
     MP_WEBHOOK_SECRET = os.environ.get("MERCADO_PAGO_WEBHOOK_SECRET")
@@ -70,4 +78,5 @@ class TestConfig(Config):
     SESSION_COOKIE_SECURE = False
     MP_ACCESS_TOKEN = None
     MELHOR_ENVIO_TOKEN = None
+    S3_BUCKET = None
     MAIL_SERVER = None

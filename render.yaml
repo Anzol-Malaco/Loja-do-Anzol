@@ -35,6 +35,18 @@ services:
         sync: false
       - key: ADMIN_SENHA
         sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_PUBLIC_URL
+        sync: false
       - key: MAIL_SERVER
         sync: false
       - key: MAIL_PORT

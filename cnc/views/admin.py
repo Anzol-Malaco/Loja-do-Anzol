@@ -1,7 +1,6 @@
 import secrets
 from datetime import timedelta
 from functools import wraps
-from pathlib import Path
 
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request, send_file,
                    url_for)
@@ -11,12 +10,9 @@ from sqlalchemy import func, or_
 from ..extensions import db, limiter
 from ..models import (DESENHOS, MATERIAIS, OPERACOES, STATUS_PEDIDO, Categoria, FaixaPreco, Pedido,
                       Produto, agora)
-from ..services import config_loja, pedidos, planilha
+from ..services import config_loja, fotos, pedidos, planilha
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
-
-TIPOS_IMAGEM = {b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"RIFF": ".webp"}
-
 
 @bp.before_request
 def exigir_admin():
@@ -107,17 +103,6 @@ def _centavos(v):
     return None if f is None else int(round(f * 100))
 
 
-def _salvar_imagem(arquivo):
-    cabeca = arquivo.stream.read(12)
-    arquivo.stream.seek(0)
-    ext = next((e for assinatura, e in TIPOS_IMAGEM.items() if cabeca.startswith(assinatura)), None)
-    if ext is None or (ext == ".webp" and cabeca[8:12] != b"WEBP"):
-        raise ValueError("Envie uma imagem JPG, PNG ou WEBP.")
-    nome = secrets.token_hex(10) + ext
-    arquivo.save(Path(current_app.config["UPLOAD_DIR"]) / nome)
-    return nome
-
-
 @bp.route("/produtos/novo", methods=["GET", "POST"])
 @bp.route("/produtos/<int:pid>", methods=["GET", "POST"])
 def produto(pid=None):
@@ -153,12 +138,13 @@ def produto(pid=None):
         p.operacoes = ",".join(o for o in f.getlist("operacoes") if o in OPERACOES)
         p.faixas = [FaixaPreco(qtd_min=q, preco_centavos=c)
                     for q, c in ((5, _centavos(f.get("preco_5"))), (10, _centavos(f.get("preco_10")))) if c]
+        foto_antiga = p.imagem
         if f.get("remover_imagem"):
             p.imagem = None
         arquivo = request.files.get("imagem")
         if arquivo and arquivo.filename:
             try:
-                p.imagem = _salvar_imagem(arquivo)
+                p.imagem = fotos.salvar(arquivo)
             except ValueError as e:
                 flash(str(e), "erro")
         db.session.flush()
@@ -168,6 +154,8 @@ def produto(pid=None):
             sku = ""
         p.sku = sku or (f"CNC-{p.id:04d}" if p.sku.startswith("TMP-") else p.sku)
         db.session.commit()
+        if foto_antiga and foto_antiga != p.imagem and not Produto.query.filter_by(imagem=foto_antiga).first():
+            fotos.apagar(foto_antiga)
         flash("Produto salvo.", "ok")
         return redirect(url_for("admin.produto", pid=p.id))
     return render_template("admin/produto.html", p=p, categorias=Categoria.query.order_by(Categoria.ordem).all())
@@ -211,4 +199,4 @@ def configuracoes():
     return render_template("admin/configuracoes.html", valores=config_loja.todas(), padroes=config_loja.PADROES,
                            mp=bool(current_app.config.get("MP_ACCESS_TOKEN")),
                            me=bool(current_app.config.get("MELHOR_ENVIO_TOKEN")),
-                           smtp=bool(current_app.config.get("MAIL_SERVER")))
+                           smtp=bool(current_app.config.get("MAIL_SERVER")), s3=fotos.usa_bucket())
