@@ -104,7 +104,11 @@ def inferir_do_nome(nome, categoria_antiga=""):
     n = nome.lower()
     d = {}
     m = re.search(r"(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)(?:\s*x\s*\d+(?:[.,]\d+)?)?\s*mm", n)
-    if m:
+    raio = re.search(r"\braio\s*(?:de\s*)?(\d+(?:[.,]\d+)?)", n)
+    if raio:
+        # "Raio 0,25 mm" descreve a ponta: o diâmetro é o dobro.
+        d["diametro_mm"] = round(_medida(raio.group(1)) * 2, 3)
+    elif m:
         d["diametro_mm"], d["corte_mm"] = _medida(m.group(1)), _medida(m.group(2))
     else:
         m = re.search(r"(\d+(?:[.,]\d+)?)\s*mm", n)

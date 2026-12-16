@@ -183,6 +183,14 @@ def test_importar_planilha_antiga(app):
         # reimportar não duplica
         r2 = planilha.importar(antiga)
         assert r2["criados"] == 0
+        assert r["atualizados"] == 0, "a planilha tem nomes repetidos"
+        # a haste vem escrita do jeito certo no nome
+        assert not [p.nome for p in Produto.query.all() if re.search(r"3\.1(7[6-9]|8\d)", p.nome)]
+
+
+def test_raio_vira_diametro():
+    d = planilha.inferir_do_nome("Ballnose Cônica 3D Raio 0,25 mm haste 6 mm")
+    assert d["diametro_mm"] == 0.5 and d["haste_mm"] == 6
 
 
 def test_webhook_aprova_pedido(client, app, monkeypatch):
