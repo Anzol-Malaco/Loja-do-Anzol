@@ -26,6 +26,9 @@ class Config:
     MAX_CONTENT_LENGTH = 8 * 1024 * 1024
     PREFERRED_URL_SCHEME = "https"
 
+    # Ao iniciar: importa produtos.xlsx se o catálogo estiver vazio e cria ADMIN_EMAIL/ADMIN_SENHA
+    AUTO_PREPARAR = os.environ.get("AUTO_PREPARAR", "true").lower() != "false"
+
     # URL pública do site (usada no webhook do Mercado Pago e em e-mails)
     SITE_URL = os.environ.get("SITE_URL", "http://localhost:5000").rstrip("/")
 
@@ -61,6 +64,7 @@ class TestConfig(Config):
     TESTING = True
     SECRET_KEY = "teste"
     SQLALCHEMY_DATABASE_URI = "sqlite://"
+    AUTO_PREPARAR = False
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
     SESSION_COOKIE_SECURE = False

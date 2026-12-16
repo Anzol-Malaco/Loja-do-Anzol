@@ -54,8 +54,8 @@ def create_app(config_class=None):
     from .cli import registrar
     registrar(app)
 
-    with app.app_context():
-        db.create_all()
+    from .services import preparo
+    preparo.preparar(app, completo=app.config.get("AUTO_PREPARAR", False))
     return app
 
 

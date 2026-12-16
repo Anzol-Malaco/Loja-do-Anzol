@@ -31,6 +31,10 @@ services:
           property: connectionString
       - key: SITE_URL
         sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_SENHA
+        sync: false
       - key: MAIL_SERVER
         sync: false
       - key: MAIL_PORT

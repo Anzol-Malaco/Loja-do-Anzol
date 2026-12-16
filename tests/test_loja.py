@@ -188,6 +188,31 @@ def test_importar_planilha_antiga(app):
         assert not [p.nome for p in Produto.query.all() if re.search(r"3\.1(7[6-9]|8\d)", p.nome)]
 
 
+def test_preparo_automatico(tmp_path, monkeypatch):
+    if not (RAIZ / "produtos.xlsx").exists():
+        pytest.skip("planilha não encontrada")
+    monkeypatch.setenv("ADMIN_EMAIL", "Dono@CNC.test")
+    monkeypatch.setenv("ADMIN_SENHA", "senha-forte-123")
+
+    class Cfg(TestConfig):
+        AUTO_PREPARAR = True
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{tmp_path / 'novo.db'}"
+        UPLOAD_DIR = str(tmp_path / "uploads")
+
+    app = create_app(Cfg)
+    with app.app_context():
+        total = Produto.query.count()
+        assert total > 200
+        u = Usuario.query.filter_by(email="dono@cnc.test").one()
+        assert u.is_admin and u.verificar_senha("senha-forte-123")
+    # reiniciar não duplica nem troca a senha
+    monkeypatch.setenv("ADMIN_SENHA", "outra-senha-456")
+    app = create_app(Cfg)
+    with app.app_context():
+        assert Produto.query.count() == total
+        assert Usuario.query.filter_by(email="dono@cnc.test").one().verificar_senha("senha-forte-123")
+
+
 def test_raio_vira_diametro():
     d = planilha.inferir_do_nome("Ballnose Cônica 3D Raio 0,25 mm haste 6 mm")
     assert d["diametro_mm"] == 0.5 and d["haste_mm"] == 6

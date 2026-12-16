@@ -40,6 +40,7 @@ A planilha antiga (`categoria, unidade, nome, preco, promocao, imagem`) também 
    flask --app wsgi importar produtos.xlsx
    flask --app wsgi criar-admin seu-email@exemplo.com
    ```
+   Sem Shell (plano grátis) isso não é preciso: ao iniciar, a loja importa o `produtos.xlsx` se o catálogo estiver vazio e cria o administrador definido em `ADMIN_EMAIL` e `ADMIN_SENHA` (a senha só é usada na criação; depois de entrar, apague `ADMIN_SENHA`). Para desligar, defina `AUTO_PREPARAR=false`.
 4. Entre em `/admin/configuracoes` e preencha WhatsApp, chave PIX, CNPJ e regras de frete.
 
 ### Mercado Pago
