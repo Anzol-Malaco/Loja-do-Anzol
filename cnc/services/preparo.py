@@ -119,6 +119,7 @@ FLAG_FOTOS = "fotos_iniciais_aplicadas"
 
 
 def _fotos_iniciais():
+    _reparar_fotos_iniciais()
     if db.session.get(Configuracao, FLAG_FOTOS) is not None:
         return
     mapa_arquivo = FOTOS_INICIAIS / "mapa.json"
@@ -127,20 +128,50 @@ def _fotos_iniciais():
     mapa = json.loads(mapa_arquivo.read_text(encoding="utf-8"))
     pendentes = [(p, mapa[p.nome]) for p in Produto.query.filter(Produto.imagem.is_(None) | (Produto.imagem == ""))
                  if mapa.get(p.nome) and (FOTOS_INICIAIS / mapa[p.nome]).is_file()]
-    app = current_app._get_current_object()
-
-    def enviar(arquivo):
-        with app.app_context():
-            # nome fixo: se o envio for repetido, sobrescreve em vez de criar cópias
-            return arquivo, fotos.salvar_bytes((FOTOS_INICIAIS / arquivo).read_bytes(), "inicial-" + arquivo,
-                                               "image/webp")
-
-    # em paralelo: a inicialização do processo não pode demorar (o gunicorn derruba após 30 s)
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        enviadas = dict(pool.map(enviar, sorted({a for _, a in pendentes})))
+    enviadas = _enviar({a for _, a in pendentes})
     for p, arquivo in pendentes:
         p.imagem = enviadas[arquivo]
     ligados = len(pendentes)
     db.session.add(Configuracao(chave=FLAG_FOTOS, valor=str(ligados)))
     db.session.commit()
     log.info("Fotos iniciais: %s produtos receberam foto (%s arquivos enviados).", ligados, len(enviadas))
+
+
+def _reparar_fotos_iniciais():
+    """Fotos iniciais gravadas no disco local (sem bucket) somem a cada deploy em hospedagem sem disco
+    permanente. A cada início: com bucket ativo, passa essas fotos para o bucket; sem bucket, regrava as
+    que sumiram. Assim elas nunca ficam quebradas."""
+    locais = Produto.query.filter(Produto.imagem.like("inicial-%")).all()
+    if not locais:
+        return
+    pasta = Path(current_app.config["UPLOAD_DIR"])
+    bucket = fotos.usa_bucket()
+    arquivos = {p.imagem.removeprefix("inicial-") for p in locais}
+    arquivos = {a for a in arquivos if (FOTOS_INICIAIS / a).is_file()}
+    if bucket:
+        novos = _enviar(arquivos)
+        for p in locais:
+            p.imagem = novos.get(p.imagem.removeprefix("inicial-"), p.imagem)
+    else:
+        novos = {}
+        for a in arquivos:
+            if not (pasta / ("inicial-" + a)).exists():
+                (pasta / ("inicial-" + a)).write_bytes((FOTOS_INICIAIS / a).read_bytes())
+    db.session.commit()
+    if novos:
+        log.info("Fotos iniciais passadas do disco local para o bucket: %s arquivos.", len(novos))
+
+
+def _enviar(arquivos):
+    """Grava os arquivos de fotos_iniciais (bucket ou disco) e devolve {arquivo: valor de Produto.imagem}.
+    Em paralelo: a inicialização do processo não pode demorar (o gunicorn derruba após 30 s)."""
+    app = current_app._get_current_object()
+
+    def um(arquivo):
+        with app.app_context():
+            # nome fixo: se o envio for repetido, sobrescreve em vez de criar cópias
+            return arquivo, fotos.salvar_bytes((FOTOS_INICIAIS / arquivo).read_bytes(), "inicial-" + arquivo,
+                                               "image/webp")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return dict(pool.map(um, sorted(arquivos)))

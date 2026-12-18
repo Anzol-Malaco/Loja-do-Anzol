@@ -322,6 +322,31 @@ def test_fotos_iniciais_nao_trocam_foto_existente(tmp_path):
         assert Produto.query.filter_by(sku="B").one().imagem.startswith("inicial-")
 
 
+def test_fotos_iniciais_sobrevivem_ao_disco_apagado(tmp_path, monkeypatch):
+    """Render sem disco permanente: o deploy apaga UPLOAD_DIR, mas a foto inicial é regravada,
+    e vai para o bucket assim que ele for configurado."""
+    import json
+    from cnc.services import fotos, preparo
+    arquivo = next(iter(json.loads((RAIZ / "fotos_iniciais" / "mapa.json").read_text(encoding="utf-8")).values()))
+
+    class Cfg(TestConfig):
+        UPLOAD_DIR = str(tmp_path / "uploads")
+    app = create_app(Cfg)
+    with app.app_context():
+        db.session.add(Produto(sku="A", slug="a", nome="A", preco_centavos=1, imagem="inicial-" + arquivo))
+        db.session.commit()
+        preparo._reparar_fotos_iniciais()  # disco "apagado" pelo deploy: regrava
+        assert (Path(Cfg.UPLOAD_DIR) / ("inicial-" + arquivo)).exists()
+
+        s3 = S3Falso()
+        monkeypatch.setattr(fotos, "_cliente", lambda: s3)
+        app.config.update(S3_BUCKET="loja", S3_ENDPOINT="https://e", S3_ACCESS_KEY="k", S3_SECRET_KEY="s",
+                          S3_PUBLIC_URL="https://pub-x.r2.dev")
+        preparo._reparar_fotos_iniciais()  # bucket ativo: migra
+        assert Produto.query.filter_by(sku="A").one().imagem == f"https://pub-x.r2.dev/produtos/inicial-{arquivo}"
+        assert ("loja", f"produtos/inicial-{arquivo}") in s3.objetos
+
+
 def test_raio_vira_diametro():
     d = planilha.inferir_do_nome("Ballnose Cônica 3D Raio 0,25 mm haste 6 mm")
     assert d["diametro_mm"] == 0.5 and d["haste_mm"] == 6
