@@ -4,6 +4,7 @@ Com S3_BUCKET, S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY e S3_PUBLIC_URL definid
 bucket e o produto guarda a URL pública completa. Sem eles, vai para UPLOAD_DIR (servida em /media),
 o que só é seguro em hospedagem com disco permanente.
 """
+import io
 import logging
 import secrets
 from pathlib import Path
@@ -45,13 +46,17 @@ def _tipo(arquivo):
 def salvar(arquivo):
     """Grava a foto enviada e devolve o valor para Produto.imagem (URL ou nome do arquivo)."""
     ext, mime = _tipo(arquivo)
-    nome = secrets.token_hex(10) + ext
+    return salvar_bytes(arquivo.stream.read(), secrets.token_hex(10) + ext, mime)
+
+
+def salvar_bytes(dados, nome, mime):
+    """Grava os bytes com esse nome (no bucket, dentro de produtos/) e devolve o valor para Produto.imagem."""
     if not usa_bucket():
-        arquivo.save(Path(current_app.config["UPLOAD_DIR"]) / nome)
+        (Path(current_app.config["UPLOAD_DIR"]) / nome).write_bytes(dados)
         return nome
     chave = PASTA + nome
     try:
-        _cliente().upload_fileobj(arquivo.stream, current_app.config["S3_BUCKET"], chave, ExtraArgs={
+        _cliente().upload_fileobj(io.BytesIO(dados), current_app.config["S3_BUCKET"], chave, ExtraArgs={
             "ContentType": mime, "CacheControl": "public, max-age=31536000, immutable"})
     except Exception as e:
         log.exception("Falha ao enviar foto para o bucket")

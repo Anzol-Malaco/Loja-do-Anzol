@@ -287,12 +287,39 @@ def test_preparo_automatico(tmp_path, monkeypatch):
         assert total > 200
         u = Usuario.query.filter_by(email="dono@cnc.test").one()
         assert u.is_admin and u.verificar_senha("senha-forte-123")
-    # reiniciar não duplica nem troca a senha
+        # fotos iniciais: produto do mapa recebe a foto; placeholder antigo e foto errada ficaram de fora
+        rol = Produto.query.filter_by(nome="Rolamento para Fresa 12.7 mm").one()
+        assert rol.imagem.startswith("inicial-") and (Path(Cfg.UPLOAD_DIR) / rol.imagem).exists()
+        assert Produto.query.filter_by(nome="Esquadro Magnético 11KG").one().imagem is None
+        assert Produto.query.filter(Produto.nome.like("Cinta Catraca%")).one().imagem is None
+        com_foto = Produto.query.filter(Produto.imagem.isnot(None)).count()
+        assert com_foto > 150
+        rol.imagem = None  # o dono removeu a foto: não pode voltar sozinha
+        db.session.commit()
+    # reiniciar não duplica, não troca a senha nem refaz as fotos
     monkeypatch.setenv("ADMIN_SENHA", "outra-senha-456")
     app = create_app(Cfg)
     with app.app_context():
         assert Produto.query.count() == total
         assert Usuario.query.filter_by(email="dono@cnc.test").one().verificar_senha("senha-forte-123")
+        assert Produto.query.filter_by(nome="Rolamento para Fresa 12.7 mm").one().imagem is None
+        assert Produto.query.filter(Produto.imagem.isnot(None)).count() == com_foto - 1
+
+
+def test_fotos_iniciais_nao_trocam_foto_existente(tmp_path):
+    from cnc.services import preparo
+
+    class Cfg(TestConfig):
+        UPLOAD_DIR = str(tmp_path / "uploads")
+    app = create_app(Cfg)
+    with app.app_context():
+        db.session.add_all([Produto(sku="A", slug="a", nome="Rolamento para Fresa 12.7 mm", preco_centavos=1,
+                                    imagem="https://minha.foto/rolamento.png"),
+                            Produto(sku="B", slug="b", nome="Rolamento para Fresa 9.5 mm", preco_centavos=1)])
+        db.session.commit()
+        preparo._fotos_iniciais()
+        assert Produto.query.filter_by(sku="A").one().imagem == "https://minha.foto/rolamento.png"
+        assert Produto.query.filter_by(sku="B").one().imagem.startswith("inicial-")
 
 
 def test_raio_vira_diametro():

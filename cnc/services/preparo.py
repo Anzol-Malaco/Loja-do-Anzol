@@ -1,6 +1,8 @@
 """Prepara o banco ao iniciar, para hospedagens sem Shell (ex.: plano grátis do Render).
 
 - Banco sem produtos: cria as categorias e importa o produtos.xlsx do repositório.
+- Uma única vez: produtos sem foto recebem a foto de fotos_iniciais/mapa.json (nome do produto ->
+  arquivo), enviada ao bucket (ou ao disco local). Fotos já cadastradas nunca são trocadas.
 - ADMIN_EMAIL e ADMIN_SENHA definidos: cria esse administrador se ele ainda não existir
   (a senha de quem já existe nunca é trocada).
 
@@ -8,18 +10,21 @@ Vários processos do gunicorn iniciam juntos: uma trava (advisory lock no Postgr
 trava no SQLite) garante que só um deles cria as tabelas e prepara o banco por vez; os outros
 encontram o trabalho já feito.
 """
+import json
 import logging
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
+from flask import current_app
 from sqlalchemy import text
 
 from ..config import BASE_DIR
 from ..extensions import db
-from ..models import Produto, Usuario
-from . import planilha
+from ..models import Configuracao, Produto, Usuario
+from . import fotos, planilha
 
 log = logging.getLogger(__name__)
 TRAVA = 0x434E43  # "CNC"
@@ -34,6 +39,7 @@ def preparar(app, completo=True):
         try:
             _catalogo()
             _admin()
+            _fotos_iniciais()
         except Exception:
             db.session.rollback()
             log.exception("Falha ao preparar o banco; a loja segue funcionando.")
@@ -106,3 +112,35 @@ def _admin():
     if not u.is_admin:
         u.is_admin = True
     db.session.commit()
+
+
+FOTOS_INICIAIS = BASE_DIR / "fotos_iniciais"
+FLAG_FOTOS = "fotos_iniciais_aplicadas"
+
+
+def _fotos_iniciais():
+    if db.session.get(Configuracao, FLAG_FOTOS) is not None:
+        return
+    mapa_arquivo = FOTOS_INICIAIS / "mapa.json"
+    if not mapa_arquivo.exists():
+        return
+    mapa = json.loads(mapa_arquivo.read_text(encoding="utf-8"))
+    pendentes = [(p, mapa[p.nome]) for p in Produto.query.filter(Produto.imagem.is_(None) | (Produto.imagem == ""))
+                 if mapa.get(p.nome) and (FOTOS_INICIAIS / mapa[p.nome]).is_file()]
+    app = current_app._get_current_object()
+
+    def enviar(arquivo):
+        with app.app_context():
+            # nome fixo: se o envio for repetido, sobrescreve em vez de criar cópias
+            return arquivo, fotos.salvar_bytes((FOTOS_INICIAIS / arquivo).read_bytes(), "inicial-" + arquivo,
+                                               "image/webp")
+
+    # em paralelo: a inicialização do processo não pode demorar (o gunicorn derruba após 30 s)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        enviadas = dict(pool.map(enviar, sorted({a for _, a in pendentes})))
+    for p, arquivo in pendentes:
+        p.imagem = enviadas[arquivo]
+    ligados = len(pendentes)
+    db.session.add(Configuracao(chave=FLAG_FOTOS, valor=str(ligados)))
+    db.session.commit()
+    log.info("Fotos iniciais: %s produtos receberam foto (%s arquivos enviados).", ligados, len(enviadas))
