@@ -8,6 +8,12 @@
   <div class="cartao kpi"><span class="muted">E-mail (SMTP)</span><div class="numero" style="font-size:20px">{{ 'Conectado' if smtp else 'Não configurado' }}</div></div>
   <div class="cartao kpi"><span class="muted">Fotos dos produtos</span><div class="numero" style="font-size:20px">{{ 'Bucket externo' if s3 else 'Disco do servidor' }}</div></div>
 </div>
+{% if s3 %}
+<form method="post" action="{{ url_for('admin.testar_bucket') }}" style="margin:0 0 12px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn">Testar bucket e enviar fotos para ele</button>
+</form>
+{% endif %}
 <p class="muted" style="font-size:14px">As integrações acima são configuradas por variáveis de ambiente no Render (veja o README).</p>
 <form method="post" class="cartao cartao-pad pilha">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

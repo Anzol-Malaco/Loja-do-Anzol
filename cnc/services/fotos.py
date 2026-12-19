@@ -64,6 +64,21 @@ def salvar_bytes(dados, nome, mime):
     return f"{current_app.config['S3_PUBLIC_URL'].rstrip('/')}/{chave}"
 
 
+def testar_bucket():
+    """Grava e apaga um arquivo de teste no bucket. Devolve None se deu certo, ou a mensagem do erro."""
+    if not usa_bucket():
+        return "Bucket não configurado: falta alguma das variáveis S3_*."
+    chave = PASTA + "_teste-da-loja.txt"
+    try:
+        cliente = _cliente()
+        cliente.put_object(Bucket=current_app.config["S3_BUCKET"], Key=chave, Body=b"ok", ContentType="text/plain")
+        cliente.delete_object(Bucket=current_app.config["S3_BUCKET"], Key=chave)
+    except Exception as e:
+        log.exception("Teste do bucket falhou")
+        return f"{type(e).__name__}: {e}"
+    return None
+
+
 def apagar(valor):
     """Remove uma foto antiga. Falhas só vão para o log: a troca de foto não pode travar por isso."""
     if not valor:

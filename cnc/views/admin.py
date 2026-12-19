@@ -190,6 +190,25 @@ def exportar():
 
 # ------------------------------------------------------------------ configurações
 
+@bp.route("/configuracoes/testar-bucket", methods=["POST"])
+def testar_bucket():
+    """Testa o bucket na hora e, se funcionar, passa para ele as fotos iniciais que estão no disco."""
+    from ..services import preparo
+    erro = fotos.testar_bucket()
+    if erro:
+        flash(f"O bucket recusou o envio. Erro: {erro}", "erro")
+        return redirect(url_for("admin.configuracoes"))
+    try:
+        n = preparo._reparar_fotos_iniciais()
+    except Exception as e:
+        db.session.rollback()
+        flash(f"O bucket funciona, mas o envio das fotos iniciais falhou: {type(e).__name__}: {e}", "erro")
+        return redirect(url_for("admin.configuracoes"))
+    flash(f"Bucket funcionando. {n} fotos iniciais enviadas para ele agora." if n
+          else "Bucket funcionando. Nenhuma foto inicial estava no disco.", "ok")
+    return redirect(url_for("admin.configuracoes"))
+
+
 @bp.route("/configuracoes", methods=["GET", "POST"])
 def configuracoes():
     if request.method == "POST":

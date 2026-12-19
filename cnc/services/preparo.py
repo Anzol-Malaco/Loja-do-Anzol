@@ -143,7 +143,7 @@ def _reparar_fotos_iniciais():
     que sumiram. Assim elas nunca ficam quebradas."""
     locais = Produto.query.filter(Produto.imagem.like("inicial-%")).all()
     if not locais:
-        return
+        return 0
     pasta = Path(current_app.config["UPLOAD_DIR"])
     bucket = fotos.usa_bucket()
     arquivos = {p.imagem.removeprefix("inicial-") for p in locais}
@@ -158,8 +158,9 @@ def _reparar_fotos_iniciais():
             if not (pasta / ("inicial-" + a)).exists():
                 (pasta / ("inicial-" + a)).write_bytes((FOTOS_INICIAIS / a).read_bytes())
     db.session.commit()
-    if novos:
-        log.info("Fotos iniciais passadas do disco local para o bucket: %s arquivos.", len(novos))
+    log.warning("Fotos iniciais no disco: %s produtos; bucket %s; %s arquivos enviados ao bucket.",
+                len(locais), "ativo" if bucket else "desligado", len(novos))
+    return len(novos)
 
 
 def _enviar(arquivos):

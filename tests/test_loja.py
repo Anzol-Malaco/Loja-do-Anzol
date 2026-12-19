@@ -181,6 +181,9 @@ class S3Falso:
     def delete_object(self, Bucket, Key):
         self.apagados.append((Bucket, Key))
 
+    def put_object(self, Bucket, Key, Body, ContentType):
+        self.objetos[(Bucket, Key)] = (Body, {"ContentType": ContentType})
+
 
 def _admin_logado(client, app):
     with app.app_context():
@@ -415,3 +418,29 @@ def test_consulta_cep_usa_servico_reserva(app, monkeypatch):
     with app.app_context():
         info = frete.consultar_cep("32115190")
         assert (info["cidade"], info["uf"], info["lat"], info["lng"]) == ("Contagem", "MG", -19.93, -44.05)
+
+
+def test_botao_testar_bucket(app, client, monkeypatch):
+    from cnc.services import fotos
+    _admin_logado(client, app)
+    with app.app_context():
+        p = Produto.query.first()
+        p.imagem = "inicial-1489be6c4df3e9b1.webp"
+        db.session.commit()
+        pid = p.id
+    app.config.update(S3_BUCKET="loja", S3_ENDPOINT="https://conta.r2.cloudflarestorage.com",
+                      S3_ACCESS_KEY="k", S3_SECRET_KEY="s", S3_PUBLIC_URL="https://pub-x.r2.dev")
+
+    class Recusa(S3Falso):
+        def put_object(self, **kw):
+            raise RuntimeError("AccessDenied")
+    monkeypatch.setattr(fotos, "_cliente", lambda: Recusa())
+    r = client.post("/admin/configuracoes/testar-bucket", follow_redirects=True)
+    assert "AccessDenied" in r.get_data(as_text=True)
+
+    s3 = S3Falso()
+    monkeypatch.setattr(fotos, "_cliente", lambda: s3)
+    r = client.post("/admin/configuracoes/testar-bucket", follow_redirects=True)
+    assert "1 fotos iniciais enviadas" in r.get_data(as_text=True)
+    with app.app_context():
+        assert db.session.get(Produto, pid).imagem == "https://pub-x.r2.dev/produtos/inicial-1489be6c4df3e9b1.webp"
